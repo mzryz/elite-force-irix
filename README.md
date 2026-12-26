@@ -5,7 +5,7 @@ second processor.
 
 This is an unofficial port of [ioquake3](https://github.com/ioquake/ioq3), tuned for the
 **Octane with VPro (Odyssey) graphics**. It isn't made or supported by the ioquake3 project, so
-please report problems here and not to them.
+please report problems here and not to them. Has been tested on an SGI o2, it works but doesn't benefit from the SMP enhancements so performance is low.
 
 **Contents:** [Install the package](#install-the-package) · [What it does](#what-it-does) · [Speed](#speed) · [What you need](#what-you-need) ·
 [Quick start](#quick-start) · [Where files go](#where-files-go) ·
