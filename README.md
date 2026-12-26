@@ -26,7 +26,7 @@ It needs IRIX 6.5, OpenGL graphics, an R5000, R8000, R10000 or later processor, 
 
        inst -a -f ioquake3-1.0-irix.tardist
 
-2. Copy the game's files to one of these places. If they're already in `~/.q3a/baseq3`, skip this, as the game finds them there.
+2. Copy the game's files to one of these places.
 
    **Only for you**, in your home folder. You don't need to be root:
 
