@@ -26,10 +26,20 @@ It needs IRIX 6.5, OpenGL graphics, an R5000, R8000, R10000 or later processor, 
 
        inst -a -f ioquake3-1.0-irix.tardist
 
-2. Copy the game's files, as root. If they're already in `~/.q3a/baseq3`, skip this:
+2. Copy the game's files to one of these places. If they're already in `~/.q3a/baseq3`, skip this, as the game finds them there.
+
+   **Only for you**, in your home folder. You don't need to be root:
+
+       mkdir -p ~/.ioquake3/baseq3
+       cp pak[0-8].pk3 ~/.ioquake3/baseq3
+
+   **For everyone who uses the machine**, as root:
 
        cp pak[0-8].pk3 /usr/local/games/ioquake3/baseq3
        chmod 644 /usr/local/games/ioquake3/baseq3/*.pk3
+
+   If they're already somewhere else, you can leave them there. Start the game once in a terminal with `Q3` set to
+   the folder that *contains* `baseq3`, and it remembers that: `env Q3=/usr/games/quake3 /usr/local/bin/ioquake3`
 
 3. Log out of the desktop and in again. Then choose **Find > Games** on the Toolchest and open
    **Quake_III_Arena**, or run `/usr/local/bin/ioquake3`.
