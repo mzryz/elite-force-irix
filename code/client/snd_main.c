@@ -99,6 +99,32 @@ void S_StartLocalSound( sfxHandle_t sfx, int channelNum )
 	}
 }
 
+#ifdef ELITEFORCE_SP
+/*
+=================
+S_StartSoundVolume
+=================
+*/
+void S_StartSoundVolume( vec3_t origin, int entnum, int entchannel, sfxHandle_t sfx, int volume )
+{
+	if( si.StartSoundVolume ) {
+		si.StartSoundVolume( origin, entnum, entchannel, sfx, volume );
+	} else {
+		S_StartSound( origin, entnum, entchannel, sfx );
+	}
+}
+
+/*
+=================
+S_SoundDuration
+=================
+*/
+int S_SoundDuration( sfxHandle_t sfx )
+{
+	return si.SoundDuration ? si.SoundDuration( sfx ) : 0;
+}
+#endif
+
 /*
 =================
 S_StartBackgroundTrack
@@ -497,6 +523,9 @@ void S_Init( void )
 		Cmd_AddCommand( "s_list", S_SoundList );
 		Cmd_AddCommand( "s_stop", S_StopAllSounds );
 		Cmd_AddCommand( "s_info", S_SoundInfo );
+#ifdef ELITEFORCE_SP
+		Cmd_AddCommand( "stopsound", S_StopAllSounds );
+#endif
 
 		cv = Cvar_Get( "s_useOpenAL", "1", CVAR_ARCHIVE | CVAR_LATCH );
 		if( cv->integer ) {
@@ -544,6 +573,9 @@ void S_Shutdown( void )
 	Cmd_RemoveCommand( "s_list" );
 	Cmd_RemoveCommand( "s_stop" );
 	Cmd_RemoveCommand( "s_info" );
+#ifdef ELITEFORCE_SP
+	Cmd_RemoveCommand( "stopsound" );
+#endif
 
 	S_CodecShutdown( );
 }

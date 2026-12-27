@@ -1030,6 +1030,11 @@ CL_SetCGameTime
 ==================
 */
 void CL_SetCGameTime( void ) {
+#ifdef ELITEFORCE_SP
+	// there is no server to keep up with
+	return;
+#endif
+
 	// getting a valid frame message ends the connection process
 	if ( clc.state != CA_ACTIVE ) {
 		if ( clc.state != CA_PRIMED ) {

@@ -1,11 +1,19 @@
 #!/bin/ksh
-# Play Holomatch on the Octane's own screen.  Settings live in
-# home/baseEF/hmconfig.cfg.  Anything after ./play is passed on, for example:
+# Play on the Octane's own screen: Holomatch, or the single player campaign with
+#   ./play campaign
+# Settings live in home/baseEF, in hmconfig.cfg and efconfig.cfg.  Anything after
+# that is passed on, for example:
 #   ./play +map hm_borg1
+#   ./play campaign +map voy1
 cd `dirname $0` || exit 1
 umask 022
 HERE=`pwd`
-BIN=${BIN:-$HERE/build/IRIX/holomatch}
+GAME=holomatch
+if [ "$1" = campaign ]; then
+	GAME=voyager
+	shift
+fi
+BIN=${BIN:-$HERE/build/IRIX/$GAME}
 EF=${EF:-$HERE/../elite-force}
 DISPLAY=${SCREEN:-:0}
 export DISPLAY
@@ -19,7 +27,9 @@ mkdir -p $HERE/home/baseEF
 # Run the game as native code, which is much faster.  It isn't allowed in pure
 # mode, so that's off for games started here; pure servers still get bytecode.
 MODULES=${MODULES:-$HERE/build/IRIX/baseEF}
-if [ -f $MODULES/cgame.so -a -f $MODULES/qagame.so -a -f $MODULES/ui.so ]; then
+if [ $GAME = voyager ]; then
+	cp $MODULES/ef*.so $HERE/home/baseEF/ && chmod 755 $HERE/home/baseEF/ef*.so
+elif [ -f $MODULES/cgame.so -a -f $MODULES/qagame.so -a -f $MODULES/ui.so ]; then
 	cp $MODULES/*.so $HERE/home/baseEF/ && chmod 755 $HERE/home/baseEF/*.so
 	NATIVE="+set sv_pure 0 +set vm_cgame 0 +set vm_game 0 +set vm_ui 0"
 fi

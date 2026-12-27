@@ -72,7 +72,11 @@ int   		s_paintedtime; 		// sample PAIRS
 
 // MAX_SFX may be larger than MAX_SOUNDS because
 // of custom player sounds
+#ifdef ELITEFORCE_SP
+#define		MAX_SFX			10246
+#else
 #define		MAX_SFX			4096
+#endif
 sfx_t		s_knownSfx[MAX_SFX];
 int			s_numSfx = 0;
 
@@ -83,6 +87,9 @@ cvar_t		*s_testsound;
 cvar_t		*s_show;
 cvar_t		*s_mixahead;
 cvar_t		*s_mixPreStep;
+#ifdef ELITEFORCE_SP
+static cvar_t	*s_volumeVoice;		// in the sound menu
+#endif
 
 static loopSound_t		loopSounds[MAX_GENTITIES];
 static	channel_t		*freelist = NULL;
@@ -544,7 +551,7 @@ if origin is NULL, the sound will be dynamically sourced from the entity
 Entchannel 0 will never override a playing sound
 ====================
 */
-static void S_Base_StartSoundEx( vec3_t origin, int entityNum, int entchannel, sfxHandle_t sfxHandle, qboolean localSound ) {
+static void S_Base_StartSoundEx( vec3_t origin, int entityNum, int entchannel, sfxHandle_t sfxHandle, qboolean localSound, int volume ) {
 	channel_t	*ch;
 	sfx_t		*sfx;
   int i, oldest, chosen, time;
@@ -588,6 +595,15 @@ static void S_Base_StartSoundEx( vec3_t origin, int entityNum, int entchannel, s
 	if (localSound || S_Base_HearingThroughEntity(entityNum, origin)) {
 		fullVolume = qtrue;
 	}
+
+#ifdef ELITEFORCE_SP
+	if ( entchannel == 3 || entchannel == 4 ) {	// CHAN_VOICE and CHAN_VOICE_ATTEN
+		if ( entchannel == 3 ) {
+			fullVolume = qtrue;		// dialog is as loud from far away
+		}
+		volume *= Com_Clamp( 0, 1, s_volumeVoice->value );
+	}
+#endif
 
 	ch = s_channels;
 	inplay = 0;
@@ -656,7 +672,7 @@ static void S_Base_StartSoundEx( vec3_t origin, int entityNum, int entchannel, s
 		ch->fixed_origin = qfalse;
 	}
 
-	ch->master_vol = 127;
+	ch->master_vol = volume;
 	ch->entnum = entityNum;
 	ch->thesfx = sfx;
 	ch->startSample = START_SAMPLE_IMMEDIATE;
@@ -675,8 +691,35 @@ if origin is NULL, the sound will be dynamically sourced from the entity
 ====================
 */
 void S_Base_StartSound( vec3_t origin, int entityNum, int entchannel, sfxHandle_t sfxHandle ) {
-	S_Base_StartSoundEx( origin, entityNum, entchannel, sfxHandle, qfalse );
+	S_Base_StartSoundEx( origin, entityNum, entchannel, sfxHandle, qfalse, 127 );
 }
+
+#ifdef ELITEFORCE_SP
+/*
+====================
+S_StartSoundVolume
+
+volume is from 0 to 255.  Without an origin it's a local sound.
+====================
+*/
+static void S_Base_StartSoundVolume( vec3_t origin, int entityNum, int entchannel, sfxHandle_t sfxHandle, int volume ) {
+	volume = Com_Clamp( 0, 255, volume ) * 127 / 255;
+	S_Base_StartSoundEx( origin, origin ? entityNum : listener_number, entchannel, sfxHandle, !origin, volume );
+}
+
+static int S_Base_SoundDuration( sfxHandle_t sfxHandle ) {
+	sfx_t *sfx;
+
+	if ( !s_soundStarted || sfxHandle < 0 || sfxHandle >= s_numSfx ) {
+		return 0;
+	}
+	sfx = &s_knownSfx[sfxHandle];
+	if ( !sfx->inMemory ) {
+		S_memoryLoad( sfx );
+	}
+	return sfx->defaultSound ? 0 : (int)( (float)sfx->soundLength * 1000 / dma.speed );
+}
+#endif
 
 /*
 ==================
@@ -693,7 +736,7 @@ void S_Base_StartLocalSound( sfxHandle_t sfxHandle, int channelNum ) {
 		return;
 	}
 
-	S_Base_StartSoundEx( NULL, listener_number, channelNum, sfxHandle, qtrue );
+	S_Base_StartSoundEx( NULL, listener_number, channelNum, sfxHandle, qtrue, 127 );
 }
 
 
@@ -1657,6 +1700,11 @@ qboolean S_Base_Init( soundInterface_t *si ) {
 	si->Shutdown = S_Base_Shutdown;
 	si->StartSound = S_Base_StartSound;
 	si->StartLocalSound = S_Base_StartLocalSound;
+#ifdef ELITEFORCE_SP
+	s_volumeVoice = Cvar_Get( "s_volumeVoice", "1", CVAR_ARCHIVE );
+	si->StartSoundVolume = S_Base_StartSoundVolume;
+	si->SoundDuration = S_Base_SoundDuration;
+#endif
 	si->StartBackgroundTrack = S_Base_StartBackgroundTrack;
 	si->StopBackgroundTrack = S_Base_StopBackgroundTrack;
 	si->RawSamples = S_Base_RawSamples;

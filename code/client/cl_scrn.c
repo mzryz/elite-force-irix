@@ -492,6 +492,12 @@ void SCR_DrawScreenField( stereoFrame_t stereoFrame ) {
 
 	re.BeginFrame( stereoFrame );
 
+#ifdef ELITEFORCE_SP
+	if ( SP_DrawScreen() ) {
+		return;
+	}
+#endif
+
 	uiFullscreen = (uivm && VM_Call( uivm, UI_IS_FULLSCREEN ));
 
 	// wide aspect ratio screens need to have the sides cleared

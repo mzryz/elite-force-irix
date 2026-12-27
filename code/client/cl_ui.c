@@ -1150,6 +1150,15 @@ void CL_InitUI( void ) {
 	int		v;
 	vmInterpret_t		interpret;
 
+#ifdef ELITEFORCE_SP
+	uivm = SP_InitUI();
+	if ( !uivm ) {
+		Com_Error( ERR_FATAL, "The campaign's menu library, efui.so, is missing" );
+	}
+	Cvar_SetValue( "ui_cdkeychecked2", 1 );
+	return;
+#endif
+
 	// load the dll or bytecode
 	interpret = Cvar_VariableValue("vm_ui");
 	if(cl_connectedToPureServer)

@@ -1503,7 +1503,11 @@ RE_RegisterSkin
 
 ===============
 */
+#ifdef ELITEFORCE_SP
+static qhandle_t R_RegisterSingleSkin( const char *name ) {
+#else
 qhandle_t RE_RegisterSkin( const char *name ) {
+#endif
 	skinSurface_t parseSurfaces[MAX_SKIN_SURFACES];
 	qhandle_t	hSkin;
 	skin_t		*skin;
@@ -1619,6 +1623,35 @@ qhandle_t RE_RegisterSkin( const char *name ) {
 	return hSkin;
 }
 
+
+#ifdef ELITEFORCE_SP
+/*
+===============
+RE_RegisterSkin
+
+Next to a head's skin can be others for the shapes of a mouth that speaks, a
+blink and a frown: head-1.skin to head-8.skin.  The campaign expects them right
+after the skin itself, and a negative number to tell that they're there.
+===============
+*/
+qhandle_t RE_RegisterSkin( const char *name ) {
+	qhandle_t	skin = R_RegisterSingleSkin( name );
+	int			length = name ? strlen( name ) : 0;
+	int			i;
+
+	if ( skin <= 0 || length < 5 || strcmp( name + length - 5, ".skin" ) ) {
+		return skin;
+	}
+	for ( i = 1; i <= 8; i++ ) {
+		const char *face = va( "%.*s-%d.skin", length - 5, name, i );
+
+		if ( ri.FS_ReadFile( face, NULL ) <= 0 || R_RegisterSingleSkin( face ) != skin + i ) {
+			break;
+		}
+	}
+	return i > 1 ? -skin : skin;
+}
+#endif
 
 /*
 ===============

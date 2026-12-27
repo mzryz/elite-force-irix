@@ -39,6 +39,16 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 //  #define LEGACY_PROTOCOL	// You probably don't need this for your standalone game
 //  #define PROTOCOL_HANDLER		"foobar"
   #define CONFIG_PREFIX			"fooconfig"
+#elif defined ELITEFORCE_SP
+  #define PRODUCT_NAME				"Elite Force"
+  #define BASEGAME					"baseEF"
+  #define CLIENT_WINDOW_TITLE		"Star Trek Voyager: Elite Force"
+  #define CLIENT_WINDOW_MIN_TITLE	"Elite Force"
+  #define HOMEPATH_NAME_UNIX_LEGACY	".eliteforce"
+  #define HOMEPATH_NAME				"EliteForce"
+  #define GAMENAME_FOR_MASTER		"EliteForce"
+  #define LEGACY_PROTOCOL
+  #define CONFIG_PREFIX			"efconfig"
 #elif defined ELITEFORCE
   #define PRODUCT_NAME				"Lilium Voyager HM"
   #define BASEGAME					"baseEF"

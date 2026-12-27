@@ -41,6 +41,9 @@ ifeq ($(OS),IRIX)
     OPT       := -O2 -OPT:alias=any -signed
     WARN      := -woff 1185
   endif
+  CXX       := /usr/bin/CC
+  # -LANG:std is the C++ of the standard, which the campaign needs
+  CXXFLAGS  += -n32 -mips4 -$(CPU) -O2 -OPT:alias=any -signed -LANG:std -woff all
   PLATLIBS   := -laudio -lgen
   # libvorbis only includes <alloca.h> when told that it exists
   PLATDEFS   := -DHAVE_ALLOCA_H
@@ -54,14 +57,17 @@ else
   OPT        := -O2 -fno-strict-aliasing
   WARN       := -Wall
   DEPFLAGS    = -MMD -MP
+  CXXFLAGS  += -std=gnu++11 -Wno-narrowing -O2 -fno-strict-aliasing -fno-threadsafe-statics -w
   PLATLIBS   := -ldl
   XLIBS      := -lX11
 endif
 
 ifdef DEBUG
   OPT := -g $(filter -signed -fsigned-char,$(OPT))
+  CXXFLAGS := -g $(filter-out -O2,$(CXXFLAGS))
 else
   OPT += -DNDEBUG
+  CXXFLAGS += -DNDEBUG
 endif
 
 CFLAGS  += $(ARCHFLAGS) $(OPT) $(WARN)
@@ -117,7 +123,7 @@ SERVER_OBJS := $(patsubst %.c, $(B)/server/%.o, $(COMMON) $(SERVER))
 # RULES
 #############################################################################
 
-.PHONY: all client server modules clean
+.PHONY: all client server modules campaign clean
 
 all: client server
 client: $(B)/holomatch
@@ -146,7 +152,10 @@ $(B)/server/%.o: %.c Makefile.irix
 # compiling the whole engine again
 include gamecode/modules.mk
 
+# The single player campaign: a program of its own, with its own game modules
+include gamecode-sp/modules.mk
+
 clean:
 	rm -rf $(B)
 
--include $(CLIENT_OBJS:.o=.d) $(SERVER_OBJS:.o=.d)
+-include $(CLIENT_OBJS:.o=.d) $(SERVER_OBJS:.o=.d) $(SP_OBJS:.o=.d)

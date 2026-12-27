@@ -1995,6 +1995,13 @@ doesn't know what graphics to reload
 =================
 */
 void CL_Vid_Restart_f( void ) {
+#ifdef ELITEFORCE_SP
+	// the game would have to start over
+	if ( cgvm ) {
+		Com_Printf( "The new video settings are for after this mission\n" );
+		return;
+	}
+#endif
 
 	// Settings may have changed so stop recording now
 	if( CL_VideoRecording( ) ) {
@@ -3007,6 +3014,9 @@ CL_CheckTimeout
 ==================
 */
 void CL_CheckTimeout( void ) {
+#ifdef ELITEFORCE_SP
+	return;
+#endif
 	//
 	// check timeout
 	//
@@ -3870,6 +3880,9 @@ void CL_Init( void ) {
 //	Cbuf_Execute ();
 
 	Cvar_Set( "cl_running", "1" );
+#ifdef ELITEFORCE_SP
+	SP_Init();
+#endif
 
 	CL_GenerateQKey();
 	Cvar_Get( "cl_guid", "", CVAR_USERINFO | CVAR_ROM );

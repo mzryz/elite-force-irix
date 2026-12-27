@@ -413,6 +413,41 @@ byte *RB_ReadPixels(int x, int y, int width, int height, size_t *offset, int *pa
 	return buffer;
 }
 
+#ifdef ELITEFORCE_SP
+/*
+==================
+RE_ReadThumbnail
+
+The picture in a saved game: size x size pixels of what has been drawn so far
+==================
+*/
+static void RE_ReadThumbnail( byte *rgba, int size )
+{
+	byte *buffer, *from;
+	size_t offset = 0;
+	int padlen, x, y;
+
+	if ( !tr.registered ) {
+		return;
+	}
+	R_IssuePendingRenderCommands();
+	R_TakeContext();
+	buffer = RB_ReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, &offset, &padlen );
+
+	for ( y = 0; y < size; y++ ) {
+		for ( x = 0; x < size; x++, rgba += 4 ) {
+			from = buffer + offset + y * glConfig.vidHeight / size * ( glConfig.vidWidth * 3 + padlen )
+				+ x * glConfig.vidWidth / size * 3;
+			rgba[0] = from[0];
+			rgba[1] = from[1];
+			rgba[2] = from[2];
+			rgba[3] = 255;
+		}
+	}
+	ri.Hunk_FreeTempMemory( buffer );
+}
+#endif
+
 /* 
 ================== 
 RB_TakeScreenshot
@@ -1480,6 +1515,9 @@ refexport_t *GetRefAPI ( int apiVersion, refimport_t *rimp ) {
 	re.inPVS = R_inPVS;
 
 	re.TakeVideoFrame = RE_TakeVideoFrame;
+#ifdef ELITEFORCE_SP
+	re.ReadThumbnail = RE_ReadThumbnail;
+#endif
 
 	return &re;
 }

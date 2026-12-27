@@ -686,6 +686,30 @@ vm_t *VM_Create( const char *module, intptr_t (*systemCalls)(intptr_t *),
 	return vm;
 }
 
+#ifdef ELITEFORCE_SP
+/*
+==============
+VM_CreateBuiltin
+
+A part of the engine that's called like a module.  See sp/sp_engine.c.
+==============
+*/
+vm_t *VM_CreateBuiltin( const char *name, vmMainProc entryPoint ) {
+	int i;
+
+	for ( i = 0; i < MAX_VM; i++ ) {
+		if ( !vmTable[i].name[0] || !Q_stricmp( vmTable[i].name, name ) ) {
+			Com_Memset( &vmTable[i], 0, sizeof( vmTable[i] ) );
+			Q_strncpyz( vmTable[i].name, name, sizeof( vmTable[i].name ) );
+			vmTable[i].entryPoint = entryPoint;
+			return &vmTable[i];
+		}
+	}
+	Com_Error( ERR_FATAL, "VM_CreateBuiltin: no free vm_t" );
+	return NULL;
+}
+#endif
+
 /*
 ==============
 VM_Free

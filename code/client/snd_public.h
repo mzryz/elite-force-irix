@@ -27,6 +27,10 @@ void S_Shutdown( void );
 // if origin is NULL, the sound will be dynamically sourced from the entity
 void S_StartSound( vec3_t origin, int entnum, int entchannel, sfxHandle_t sfx );
 void S_StartLocalSound( sfxHandle_t sfx, int channelNum );
+#ifdef ELITEFORCE_SP
+void S_StartSoundVolume( vec3_t origin, int entnum, int entchannel, sfxHandle_t sfx, int volume );	// 0 to 255
+int S_SoundDuration( sfxHandle_t sfx );	// milliseconds, 0 if it isn't known
+#endif
 
 void S_StartBackgroundTrack( const char *intro, const char *loop );
 void S_StopBackgroundTrack( void );

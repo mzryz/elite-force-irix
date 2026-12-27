@@ -129,6 +129,10 @@ typedef struct
 	void (*Shutdown)(void);
 	void (*StartSound)( vec3_t origin, int entnum, int entchannel, sfxHandle_t sfx );
 	void (*StartLocalSound)( sfxHandle_t sfx, int channelNum );
+#ifdef ELITEFORCE_SP
+	void (*StartSoundVolume)( vec3_t origin, int entnum, int entchannel, sfxHandle_t sfx, int volume );
+	int (*SoundDuration)( sfxHandle_t sfx );
+#endif
 	void (*StartBackgroundTrack)( const char *intro, const char *loop );
 	void (*StopBackgroundTrack)( void );
 	void (*RawSamples)(int stream, int samples, int rate, int width, int channels, const byte *data, float volume, int entityNum);

@@ -620,7 +620,12 @@ void Console_Key (int key) {
 	// enter finishes the line
 	if ( key == K_ENTER || key == K_KP_ENTER ) {
 		// if not in the game explicitly prepend a slash if needed
+#ifdef ELITEFORCE_SP
+		// there is nobody to chat with
+		if (
+#else
 		if ( clc.state != CA_ACTIVE && con_autochat->integer &&
+#endif
 				g_consoleField.buffer[0] &&
 				g_consoleField.buffer[0] != '\\' &&
 				g_consoleField.buffer[0] != '/' ) {
@@ -1245,6 +1250,12 @@ void CL_KeyDownEvent( int key, unsigned time )
 	if( keys[key].repeats == 1 )
 		anykeydown++;
 
+#ifdef ELITEFORCE_SP
+	if ( SP_FilmKey( key ) ) {
+		return;
+	}
+#endif
+
 	if( keys[K_ALT].down && key == K_ENTER )
 	{
 		// don't repeat fullscreen toggle when keys are held down
@@ -1305,7 +1316,7 @@ void CL_KeyDownEvent( int key, unsigned time )
 			return;
 		}
 
-#ifdef ELITEFORCE
+#if defined ELITEFORCE && !defined ELITEFORCE_SP
 		VM_Call( uivm, UI_KEY_EVENT, key );
 #else
 		VM_Call( uivm, UI_KEY_EVENT, key, qtrue );

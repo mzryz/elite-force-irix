@@ -938,6 +938,11 @@ void CL_SendCmd( void ) {
 	// we create commands even if a demo is playing,
 	CL_CreateNewCommands();
 
+#ifdef ELITEFORCE_SP
+	// the campaign fetches them itself
+	return;
+#endif
+
 	// don't send a packet if the last packet was sent too recently
 	if ( !CL_ReadyToSendPacket() ) {
 		if ( cl_showSend->integer ) {
@@ -993,7 +998,12 @@ void CL_InitInput( void ) {
 	Cmd_AddCommand ("-button3", IN_Button3Up);
 	Cmd_AddCommand ("+button4", IN_Button4Down);
 	Cmd_AddCommand ("-button4", IN_Button4Up);
-#ifdef ELITEFORCE
+#ifdef ELITEFORCE_SP
+	Cmd_AddCommand ("+altattack", IN_Button7Down);
+	Cmd_AddCommand ("-altattack", IN_Button7Up);
+	Cmd_AddCommand ("+use", IN_Button5Down);
+	Cmd_AddCommand ("-use", IN_Button5Up);
+#elif defined ELITEFORCE
 	Cmd_AddCommand ("+altattack", IN_Button5Down);
 	Cmd_AddCommand ("-altattack", IN_Button5Up);
 	Cmd_AddCommand ("+use", IN_Button6Down);

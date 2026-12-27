@@ -391,6 +391,9 @@ void	VM_Init( void );
 vm_t	*VM_Create( const char *module, intptr_t (*systemCalls)(intptr_t *), 
 				   vmInterpret_t interpret );
 // module should be bare: "cgame", not "cgame.dll" or "vm/cgame.qvm"
+#ifdef ELITEFORCE_SP
+vm_t	*VM_CreateBuiltin( const char *name, vmMainProc entryPoint );
+#endif
 
 void	VM_Free( vm_t *vm );
 void	VM_Clear(void);
