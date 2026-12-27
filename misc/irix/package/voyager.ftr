@@ -1,0 +1,15 @@
+# How the desktop shows and opens the start command of Star Trek Voyager: Elite Force game.
+# It goes by the start of the script, as links in the Icon Catalog have other names.
+TYPE eliteforceVoyagerExecutable
+	SUPERTYPE	Executable
+	MATCH		(mode & 0111) != 0 && string(11,10) == "# voyager:";
+	LEGEND		Star Trek Voyager: Elite Force game
+	CMD OPEN	/usr/local/bin/voyager -desktop
+	ICON {
+		if (opened) {
+			include("../iconlib/generic.exec.open.fti");
+		} else {
+			include("../iconlib/generic.exec.closed.fti");
+		}
+		include("iconlib/voyager.fti");
+	}

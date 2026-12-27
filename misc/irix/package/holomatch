@@ -1,0 +1,8 @@
+#!/bin/ksh
+# holomatch: starts Elite Force Holomatch, the game against others and bots.
+# The desktop recognizes this file by the first word above, see holomatch.ftr.
+# Anything after the command is passed on, for example: holomatch +set r_fullscreen 1
+GAME=holomatch
+TITLE="Elite Force Holomatch"
+MODULES="cgame qagame ui"
+. ${ELITEFORCE_ROOT:-/usr/local/games/eliteforce}/start

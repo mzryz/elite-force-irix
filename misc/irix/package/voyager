@@ -1,0 +1,8 @@
+#!/bin/ksh
+# voyager: starts the campaign of Star Trek Voyager: Elite Force.
+# The desktop recognizes this file by the first word above, see voyager.ftr.
+# Anything after the command is passed on, for example: voyager +set r_fullscreen 1
+GAME=voyager
+TITLE="Star Trek Voyager: Elite Force"
+MODULES="efgame efui"
+. ${ELITEFORCE_ROOT:-/usr/local/games/eliteforce}/start

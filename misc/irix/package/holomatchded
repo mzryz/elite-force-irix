@@ -1,0 +1,7 @@
+#!/bin/ksh
+# A Holomatch server without graphics or sound, for others to join.  It needs a map:
+#   holomatchded +map hm_voy1
+GAME=holomatchded
+TITLE="Elite Force Holomatch server"
+MODULES="cgame qagame ui"
+. ${ELITEFORCE_ROOT:-/usr/local/games/eliteforce}/start

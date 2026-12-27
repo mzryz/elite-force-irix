@@ -1,4 +1,29 @@
-This program contains parts of these libraries.
+These programs contain parts of the following.
+
+The game code
+-------------
+The files in baseEF are built from the source code of Star Trek Voyager: Elite Force
+that Raven Software released, with changes.  The program for the campaign also uses
+some of its definitions.  This code is not under the GNU licence.  It is covered by
+RAVEN-LICENSE.txt (RAVEN-LICENSE.doc is the original): among other things, it may not
+be sold or used commercially, and that agreement has to go along with every copy.
+
+The engine
+----------
+Based on ioquake3, Copyright (C) 1999-2005 Id Software, Inc. and contributors, with
+the Elite Force support of Lilium Voyager, and for the campaign the bridge of
+VoyagerSP-Android.  GNU General Public License, version 2: see COPYING.txt.
+
+libmad
+------
+MP3 decoding.  Copyright (C) 2000-2004 Underbit Technologies, Inc.
+GNU General Public License, version 2 or later: see COPYING.txt.
+
+FFmpeg
+------
+The decoder for the films is a reduced and changed version of the one in FFmpeg 7.1.
+Copyright (c) 2009 Konstantin Shishkov, (C) 2011 Peter Ross, (c) 2009 Daniel Verkamp.
+GNU Lesser General Public License, version 2.1 or later: see COPYING-LGPL.txt.
 
 libjpeg
 -------

@@ -1,0 +1,117 @@
+# The part that holomatch, voyager and holomatchded have in common.  They set GAME, TITLE
+# and MODULES, and then read this file.  See README.txt.
+ROOT=${ELITEFORCE_ROOT:-/usr/local/games/eliteforce}
+MINE=$HOME/.eliteforce
+umask 022
+
+# From an icon there is no terminal, so show messages in a window
+ICON=0
+if [ "$1" = -desktop ]; then
+	ICON=1
+	shift
+fi
+say() {
+	if [ $ICON = 1 -a -x /usr/bin/X11/xconfirm ]; then
+		mkdir -p $MINE
+		cat > $MINE/message
+		/usr/bin/X11/xconfirm -c -header "$TITLE" -icon error -b OK -B OK \
+			-file $MINE/message > /dev/null
+		rm -f $MINE/message
+	else
+		cat
+	fi
+}
+DISPLAY=${DISPLAY:-:0}
+export DISPLAY
+
+case `/sbin/hinv -t cpu 2>/dev/null` in
+*R4[0-9]00*)
+	echo "This program needs a MIPS IV processor: R5000, R8000, R10000 or later." | say
+	exit 1
+	;;
+esac
+
+if [ $GAME = voyager -a ! -f ${LIBC2:-/usr/lib32/libC.so.2} ]; then
+	echo "The campaign needs the C++ libraries of IRIX: install c++_eoe.sw.lib." | say
+	exit 1
+fi
+
+mkdir -p $MINE/baseEF || exit 1
+
+# Where the game's own files are: the folder that has "baseEF" in it.  EF is remembered.
+FOUND=
+LAST=`cat $MINE/files 2>/dev/null`
+for d in "$EF" $MINE $ROOT "$LAST"; do
+	if [ -n "$d" -a -f "$d/baseEF/pak0.pk3" ]; then
+		FOUND=$d
+		break
+	fi
+done
+if [ -z "$FOUND" ]; then
+	say <<Y
+The files of Star Trek Voyager: Elite Force are missing.  They aren't included, so
+you need your own copy of the game.  Copy pak0.pk3 to pak3.pk3 from its "BaseEF"
+folder to one of these, with names in exactly these letters:
+
+    $ROOT/baseEF    for everyone, as root
+    $MINE/baseEF    only for you
+
+Or start it once in a terminal with EF set to the folder that has "baseEF" in it.
+Y
+	exit 1
+fi
+if [ "$FOUND" != $ROOT -a "$FOUND" != $MINE ]; then
+	set -- +set fs_gogpath "$FOUND" "$@"
+	case $FOUND in
+	"$EF") case $EF in /*) echo "$EF" > $MINE/files ;; esac ;;
+	esac
+fi
+
+# Holomatch's .pk3 files have the game's code in them too, but in a slow form.  The first
+# folder that has either is used, and that's $MINE, so point from there to the fast code.
+if [ -f $MINE/baseEF/pak0.pk3 -o -f $MINE/baseEF/pak2.pk3 ]; then
+	for m in $MODULES; do
+		[ -f $MINE/baseEF/$m.so ] || ln -s $ROOT/baseEF/$m.so $MINE/baseEF/$m.so 2>/dev/null
+	done
+fi
+
+FAST=
+case $GAME in
+holomatchded)
+	# A server stays in the terminal, which is its console
+	exec $ROOT/holomatchded-bin +set fs_basepath $ROOT +set fs_homepath $MINE +set vm_game 0 "$@"
+	;;
+holomatch)
+	CONFIG=$MINE/baseEF/hmconfig.cfg
+	FAST="+set sv_pure 0 +set vm_cgame 0 +set vm_game 0 +set vm_ui 0"
+	;;
+voyager)
+	CONFIG=$MINE/baseEF/efconfig.cfg
+	;;
+esac
+
+# The first time, choose a small window, and use a second processor if there is one.
+# The game saves its settings here from then on.  Without this file it would start from
+# one next to the .pk3 files, which may be made for another machine.
+if [ ! -f $CONFIG ]; then
+	CPUS=`/usr/sbin/mpadmin -n 2>/dev/null | wc -l`
+	SMP=0
+	[ $CPUS -gt 1 ] && SMP=1
+	cat > $CONFIG <<Y
+seta r_mode "3"
+seta r_fullscreen "0"
+seta r_smp "$SMP"
+seta s_mixThread "$SMP"
+Y
+fi
+
+LOG=$MINE/$GAME.log
+mv $LOG $LOG.old 2>/dev/null
+$ROOT/$GAME-bin +set fs_basepath $ROOT +set fs_homepath $MINE $FAST "$@" > $LOG 2>&1
+RESULT=$?
+if [ $RESULT -ne 0 ]; then
+	(echo "The game stopped with an error.  The end of $LOG:"
+	echo
+	tail -15 $LOG | cut -c1-100) | say
+fi
+exit $RESULT
