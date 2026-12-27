@@ -502,8 +502,6 @@ static void CheckConfigVsTemplates( void )
 			continue;
 		if ( s_ivo_templates[i].driver != s_video_driver_list.curvalue )
 			continue;
-		if ( s_ivo_templates[i].mode != s_video_mode_list.curvalue )
-			continue;
 		if ( s_ivo_templates[i].fullscreen != s_video_fullscreen_list.curvalue )
 			continue;
 		if ( s_ivo_templates[i].tq != s_video_texture_quality_list.curvalue )
@@ -681,8 +679,13 @@ GetVideoMenuItemValues
 */
 static void GetVideoMenuItemValues( void )
 {
-	// Aspect toggle: cg_forceAspect=1 means 4:3 pillarbox (curvalue 0); else 16:9/native (curvalue 1).
-	s_video_mode_list.curvalue = ui.Cvar_VariableValue( "cg_forceAspect" ) ? 0 : 1;
+	// The list starts at 512x384, which is mode 2.  Anything not in it shows as 640x480, and
+	// stays as it is unless another one is chosen.
+	s_video_mode_list.curvalue = (int)ui.Cvar_VariableValue( "r_mode" ) - 2;
+	if ( s_video_mode_list.curvalue < 0 || s_video_mode_list.curvalue > 9 )
+	{
+		s_video_mode_list.curvalue = 1;
+	}
 
 #ifdef __ANDROID__
 	s_video_fullscreen_list.curvalue = 1;	// Android: one window, always fullscreen
@@ -803,43 +806,6 @@ static void FullscreenCallback( void *s, int notification )
 
 /*
 ===============
-ModeCallback
-===============
-*/
-static void ModeCallback( void *s, int notification )
-{
-	if (notification != QM_ACTIVATED)
-		return;
-
-	// clamp 3dfx video modes
-	if ( s_video_driver_list.curvalue == 1 )
-	{
-		if ( s_video_mode_list.curvalue < 2 )
-		{
-			s_video_mode_list.curvalue = 2;
-		}
-		else if ( s_video_mode_list.curvalue > 6 )
-		{
-			s_video_mode_list.curvalue = 6;
-		}
-	}
-
-	// EFSP: apply the 4:3/16:9 aspect toggle ON THE FLY (user wants it live — no Apply button, no
-	// vid_restart). s_video_mode_list is the Aspect spincontrol: curvalue 0 = "4:3", 1 = "16:9". Setting
-	// cg_forceAspect here takes effect on the very next rendered frame because the cgame re-reads it every
-	// frame (CG_UpdateCvars at cg_view.cpp -> CG_CalcVrect pillarboxes the 3D refdef to 4:3). Previously
-	// cg_forceAspect was only written by the Apply button (ApplyChanges), so just changing the spinner did
-	// nothing visible -> "4:3 doesn't work". Cvar_SetValue is wired to the real engine Cvar (sp_ui_bridge).
-	ui.Cvar_SetValue( "cg_forceAspect", s_video_mode_list.curvalue ? 0 : 1 );
-
-	// EFSP 4:3: re-pillarbox the 2D MENU live too (not just the 3D/HUD). UI_RecalcAspect re-reads
-	// cg_forceAspect and updates uis.scalex/bias so the main + pause menus switch between centered-4:3
-	// (curvalue 0) and full-width 16:9 fill (curvalue 1 = default) on the very next menu frame.
-	UI_RecalcAspect();
-}
-
-/*
-===============
 GraphicsOptionsCallback
 ===============
 */
@@ -854,7 +820,7 @@ static void GraphicsOptionsCallback( void *s, int notification )
 
 	s_video_colordepth_list.curvalue = ivo->colordepth;
 	s_video_driver_list.curvalue = ivo->driver;
-//	s_video_mode_list.curvalue = ivo->mode;	// aspect toggle is independent of quality presets
+//	s_video_mode_list.curvalue = ivo->mode;	// the resolution is independent of quality presets
 //	s_video_fullscreen_list.curvalue = ivo->fullscreen;	// fullscreen always on (toggle removed)
 	s_video_texture_quality_list.curvalue = ivo->tq;
 //	s_video_lighting_list.curvalue = ivo->lighting;
@@ -962,8 +928,10 @@ static void ApplyChanges( void *unused, int notification )
 
 	// Adding 2 because we don't show 320x200 and MNT_400X300
 	// Video Resolution Setting
-	ui.Cvar_SetValue( "r_mode", s_video_mode_list.curvalue ? 11 : 6 );	// 16:9 -> 856x480 (mode 11), 4:3 -> 1024x768 (mode 6)
-	ui.Cvar_SetValue( "cg_forceAspect", s_video_mode_list.curvalue ? 0 : 1 );	// 4:3 (curvalue 0) -> pillarbox the 3D view to 4:3; 16:9 -> native
+	if ( s_video_mode_list.curvalue != s_ivo.mode )
+	{
+		ui.Cvar_SetValue( "r_mode", s_video_mode_list.curvalue + 2 );
+	}
 
 	// Fullscreen Setting
 	ui.Cvar_SetValue( "r_fullscreen", s_video_fullscreen_list.curvalue );
@@ -1327,13 +1295,6 @@ static void VideoData_MenuInit( void )
 		MNT_NONE
 	};
 
-	static int s_aspect_names[] =
-	{
-		MNT_ASPECT_4_3,
-		MNT_ASPECT_16_9,
-		MNT_NONE
-	};
-
 	static int s_colordepth_Names[] =
 	{
 		MNT_DEFAULT,
@@ -1414,7 +1375,6 @@ static void VideoData_MenuInit( void )
 	s_video_mode_list.generic.flags					= QMF_HIGHLIGHT_IF_FOCUS;
 	s_video_mode_list.generic.x						= x;
 	s_video_mode_list.generic.y						= y;
-	s_video_mode_list.generic.callback				= ModeCallback;
 	s_video_mode_list.textEnum						= MBT_VIDEOMODE;
 	s_video_mode_list.textcolor						= CT_BLACK;
 	s_video_mode_list.textcolor2					= CT_WHITE;
@@ -1422,7 +1382,7 @@ static void VideoData_MenuInit( void )
 	s_video_mode_list.color2						= CT_LTPURPLE1;
 	s_video_mode_list.textX							= 5;
 	s_video_mode_list.textY							= 2;
-	s_video_mode_list.listnames						= s_aspect_names;
+	s_video_mode_list.listnames						= s_resolutions;
 	s_video_mode_list.width							= width;
 
 #ifndef __ANDROID__
@@ -1630,14 +1590,6 @@ static void VideoData_MenuInit( void )
 	s_video_apply_action.height						= 100;
 
 	SetupMenu_TopButtons(&s_video_menu,MENU_VIDEODATA,&s_video_apply_action);
-
-	// Repurposed the resolution control into a 4:3 / 16:9 aspect toggle (HM-style). The value strings
-	// live in appended MNT_ enums (no sp_normaltext.dat entry) and the row label overrides MBT_VIDEOMODE;
-	// assign both here in C.
-	menu_normal_text[MNT_ASPECT_4_3]  = "4:3";
-	menu_normal_text[MNT_ASPECT_16_9] = "16:9";
-	menu_button_text[MBT_VIDEOMODE][0] = "ASPECT RATIO";
-	menu_button_text[MBT_VIDEOMODE][1] = "ASPECT RATIO";
 
 	Menu_AddItem( &s_video_menu, ( void * )&s_video_mode_option_list);
 //	Menu_AddItem( &s_video_menu, ( void * )&s_video_driver_list);
