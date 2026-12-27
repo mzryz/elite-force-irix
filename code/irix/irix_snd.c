@@ -42,6 +42,35 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 static ALport	alPort;
 static int		ringPos;		// next frame of the ring to hand over
 static int		queueTarget;	// frames to keep queued
+static int		queueLeast, queueMost;
+
+/*
+The queue has to last until the next frame of the game.  When it has run dry it
+gets longer, down to about 6 fps, and after a while without need shorter again,
+as sounds start later with a long one.
+*/
+static void AdaptQueue( int filled )
+{
+	static int	enoughSince;
+	int			now = Sys_Milliseconds();
+
+	if( filled <= 0 )
+	{
+		queueTarget += queueTarget / 2;
+		if( queueTarget > queueMost )
+			queueTarget = queueMost;
+		enoughSince = now;
+	}
+	else if( filled < queueTarget / 3 )
+		enoughSince = now;
+	else if( now - enoughSince > 5000 )
+	{
+		queueTarget -= queueTarget / 8;
+		if( queueTarget < queueLeast )
+			queueTarget = queueLeast;
+		enoughSince = now;
+	}
+}
 
 /*
 ===============
@@ -87,12 +116,13 @@ qboolean SNDDMA_Init( void )
 		return qfalse;
 	}
 
-	queueTarget = speed * latency / 1000;
+	queueTarget = queueLeast = speed * latency / 1000;
+	queueMost = speed * 185 / 1000;
 
 	alSetSampFmt( config, AL_SAMPFMT_TWOSCOMP );
 	alSetWidth( config, AL_SAMPLE_16 );
 	alSetChannels( config, 2 );
-	alSetQueueSize( config, queueTarget * 2 );
+	alSetQueueSize( config, queueMost * 2 );
 
 	alPort = alOpenPort( "ioquake3", "w", config );
 	alFreeConfig( config );
@@ -130,12 +160,13 @@ SNDDMA_GetDMAPos
 */
 int SNDDMA_GetDMAPos( void )
 {
-	int frames, fillable;
+	int frames, fillable, filled;
 
 	if( !alPort )
 		return 0;
 
-	frames = queueTarget - alGetFilled( alPort );
+	filled = alGetFilled( alPort );
+	frames = queueTarget - filled;
 	fillable = alGetFillable( alPort );
 	if( frames > fillable )
 		frames = fillable;		// alWriteFrames would block
@@ -151,6 +182,9 @@ int SNDDMA_GetDMAPos( void )
 		ringPos = ( ringPos + count ) % RING_FRAMES;
 		frames -= count;
 	}
+
+	// only now, as no more than the last target has been mixed
+	AdaptQueue( filled );
 
 	return ringPos * dma.channels;
 }

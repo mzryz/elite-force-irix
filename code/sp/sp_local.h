@@ -65,6 +65,10 @@ void		SPR_GetLighting( const float *origin, float *ambient, float *directed, flo
 int			SPR_MarkFragments( int numPoints, const void *points, const float *projection, int maxPoints,
 				float *pointBuffer, int maxFragments, void *fragmentBuffer );
 void		SPR_GetVidSize( int *w, int *h );
+/* what sp_speeds adds up: each is a stretch of the frame, except for the counts */
+enum { SPT_GAME, SPT_CGAME, SPT_TRACES, SPT_NUMTIMES };
+double		SP_Clock( void );						/* milliseconds, 0 unless sp_speeds is on */
+void		SP_AddTime( int which, double since, int count );
 void		SPR_ReadPicture( unsigned char *rgba );	/* 256 x 256 of the frame, from the bottom up */
 
 int			SPS_RegisterSound( const char *name );

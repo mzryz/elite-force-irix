@@ -355,6 +355,15 @@ static void W_Trace( trace_t *results, const vec3_t start, const vec3_t mins, co
 	}
 }
 
+static void W_TimedTrace( trace_t *results, const vec3_t start, const vec3_t mins, const vec3_t maxs,
+	const vec3_t end, int passEntityNum, int contentmask )
+{
+	double clock = SP_Clock();
+
+	W_Trace( results, start, mins, maxs, end, passEntityNum, contentmask );
+	SP_AddTime( SPT_TRACES, clock, 1 );
+}
+
 static int W_PointContents( const vec3_t p, int passEntityNum )
 {
 	int contents = CM_PointContents( p, 0 );
@@ -1359,7 +1368,7 @@ static void LoadGame( void )
 	gi.SetUserinfo = I_SetUserinfo;
 	gi.GetServerinfo = I_GetServerinfo;
 	gi.SetBrushModel = W_SetBrushModel;
-	gi.trace = W_Trace;
+	gi.trace = W_TimedTrace;
 	gi.pointcontents = W_PointContents;
 	gi.inPVS = W_InPVS;
 	gi.inPVSIgnorePortals = W_InPVSIgnorePortals;
@@ -1635,8 +1644,13 @@ extern "C" void SP_DrawFrame( int stereo )
 			lv.time += FRAME_MSEC;
 			lv.cmdNum++;
 			lv.cmd.serverTime = lv.time;
-			ge->ClientThink( 0, &lv.cmd );
-			RunGame();
+			{
+				double clock = SP_Clock();
+
+				ge->ClientThink( 0, &lv.cmd );
+				RunGame();
+				SP_AddTime( SPT_GAME, clock, 1 );
+			}
 		}
 
 		if ( lv.autosavePending && SP_AllowedToSave() ) {
@@ -1649,7 +1663,9 @@ extern "C" void SP_DrawFrame( int stereo )
 	if ( time < lv.firstTime ) {
 		time = lv.firstTime;
 	}
+	double clock = SP_Clock();
 	CG_Call( CG_DRAW_ACTIVE_FRAME, time, stereo );
+	SP_AddTime( SPT_CGAME, clock, 1 );
 	if ( lv.paused ) {
 		SPS_ClearLoopingSounds();
 	}

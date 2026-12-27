@@ -78,6 +78,7 @@ cvar_t	*r_dynamiclight;
 cvar_t	*r_dlightBacks;
 
 cvar_t	*r_lodbias;
+cvar_t	*r_occlude;
 cvar_t	*r_lodscale;
 
 cvar_t	*r_norefresh;
@@ -1161,6 +1162,11 @@ void R_Register( void )
 	r_finish = ri.Cvar_Get ("r_finish", "0", CVAR_ARCHIVE);
 #ifdef USE_NATIVE_X11
 	r_skyDebug = ri.Cvar_Get( "r_skyDebug", "0", 0 );
+#ifdef ELITEFORCE_SP
+	r_occlude = ri.Cvar_Get( "r_occlude", "1", CVAR_ARCHIVE );
+#else
+	r_occlude = ri.Cvar_Get( "r_occlude", "0", CVAR_ARCHIVE );
+#endif
 	r_smp = ri.Cvar_Get( "r_smp", "0", CVAR_ARCHIVE | CVAR_LATCH );
 	r_worldLists = ri.Cvar_Get( "r_worldLists", "0", CVAR_LATCH );
 	r_bakeLight = ri.Cvar_Get( "r_bakeLight", "-1", CVAR_ARCHIVE | CVAR_LATCH );
@@ -1386,6 +1392,9 @@ RE_Shutdown
 void RE_Shutdown( qboolean destroyWindow ) {	
 
 	ri.Printf( PRINT_ALL, "RE_Shutdown( %i )\n", destroyWindow );
+#ifdef USE_NATIVE_X11
+	R_ReportHidden();
+#endif
 
 	ri.Cmd_RemoveCommand( "imagelist" );
 	ri.Cmd_RemoveCommand( "shaderlist" );

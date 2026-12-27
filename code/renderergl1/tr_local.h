@@ -544,6 +544,7 @@ typedef struct srfGridMesh_s {
 	int				dlightBits[SMP_FRAMES];
 
 	// culling information
+	int				lastShown, lastListed;		// see tr_occlude.c
 	vec3_t			meshBounds[2];
 	vec3_t			localOrigin;
 	float			meshRadius;
@@ -581,6 +582,9 @@ typedef struct {
 	int			list;					// see tr_lists.c, 0 if there isn't one
 	surfaceEdges_t	*edges;				// see tr_edges.c, NULL if there aren't any
 
+	int			lastShown, lastListed;	// see tr_occlude.c
+	qboolean	outline;				// the points go around it in order, without dents
+
 	// triangle definitions (no normals at points)
 	int			numPoints;
 	int			numIndices;
@@ -598,6 +602,7 @@ typedef struct {
 	int				dlightBits[SMP_FRAMES];
 
 	// culling information (FIXME: use this!)
+	int				lastShown, lastListed;		// see tr_occlude.c
 	vec3_t			bounds[2];
 	vec3_t			localOrigin;
 	float			radius;
@@ -1064,6 +1069,7 @@ extern	cvar_t	*r_finish;
 #ifdef USE_NATIVE_X11
 extern cvar_t	*r_skyDebug;		// write the geometry of this many skies to stderr
 extern cvar_t	*r_smp;			// draw on another processor
+extern cvar_t	*r_occlude;		// leave out what is hidden behind walls
 extern cvar_t	*r_worldLists;	// keep the fixed parts of the map in display lists
 extern cvar_t	*r_bakeLight;	// multiply the light into the walls' textures: 1 = 16 bit, 2 = 32 bit, -1 = if the graphics card suits it
 extern cvar_t	*r_smoothEdges;	// hide jagged edges under smooth lines: 1 = where they show most, 2 = inside corners too
@@ -1672,6 +1678,10 @@ void R_StartRenderThread( void );
 void R_StopRenderThread( void );
 qboolean R_HaveRenderThread( void );
 void R_WaitForRenderThread( void );
+void R_HideSurfaces( int first );		// tr_occlude.c
+qboolean R_IsOutline( const srfSurfaceFace_t *face );
+qboolean R_ModelHidden( const trRefEntity_t *ent );
+void R_ReportHidden( void );
 void R_TakeContext( void );
 void R_DrawOnMainThread( qboolean always );
 qboolean R_DrawInBackground( const void *commands );

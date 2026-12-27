@@ -1254,6 +1254,10 @@ void R_AddEntitySurfaces (void) {
 			tr.currentModel = R_GetModelByHandle( ent->e.hModel );
 			if (!tr.currentModel) {
 				R_AddDrawSurf( &entitySurface, tr.defaultShader, 0, 0 );
+#ifdef USE_NATIVE_X11
+			} else if ( R_ModelHidden( ent ) ) {
+				break;
+#endif
 			} else {
 				switch ( tr.currentModel->type ) {
 				case MOD_MESH:
@@ -1294,7 +1298,14 @@ R_GenerateDrawSurfs
 ====================
 */
 void R_GenerateDrawSurfs( void ) {
+#ifdef USE_NATIVE_X11
+	int first = tr.refdef.numDrawSurfs;
+#endif
+
 	R_AddWorldSurfaces ();
+#ifdef USE_NATIVE_X11
+	R_HideSurfaces( first );
+#endif
 
 	R_AddPolygonSurfaces();
 

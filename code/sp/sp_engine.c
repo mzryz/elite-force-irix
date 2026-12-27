@@ -5,6 +5,7 @@ See sp_local.h.
 ===========================================================================
 */
 
+#include <sys/time.h>
 #include "../client/client.h"
 #include "../sys/sys_loadlib.h"
 #include "sp_local.h"
@@ -329,6 +330,66 @@ LOADING
 ===============================================================================
 */
 
+/*
+sp_speeds 1 writes a line each second: how long the frames took, and how much
+of that went into the game and the client game.  The rest is mostly drawing.
+*/
+void Sys_ProfileStart( void );		/* code/irix/profile.c */
+
+static cvar_t	*sp_speeds;
+static double	sp_times[SPT_NUMTIMES];
+static int		sp_counts[SPT_NUMTIMES];
+
+static double SP_Now( void ) {
+	struct timeval tv;
+
+	gettimeofday( &tv, NULL );
+	return tv.tv_sec * 1000.0 + tv.tv_usec / 1000.0;
+}
+
+double SP_Clock( void ) {
+	return sp_speeds->integer ? SP_Now() : 0;
+}
+
+void SP_AddTime( int which, double since, int count ) {
+	if ( sp_speeds->integer && since ) {
+		sp_times[which] += SP_Now() - since;
+		sp_counts[which] += count;
+	}
+}
+
+static void SP_ShowSpeeds( void ) {
+	static double	start, last, worst;
+	static int		frames;
+	double			now = SP_Clock();
+
+	if ( !now ) {
+		start = 0;
+		return;
+	}
+	if ( start ) {
+		frames++;
+		if ( now - last > worst ) {
+			worst = now - last;
+		}
+	}
+	last = now;
+	if ( !start || now - start >= 1000 ) {
+		if ( frames ) {
+			Com_Printf( "[skipnotify]%4.1f fps, frame %5.1f ms (worst %3.0f): game %5.1f in %i steps of %4.1f, cgame %5.1f, %i traces %5.1f\n",
+				frames * 1000 / ( now - start ), ( now - start ) / frames, worst,
+				sp_times[SPT_GAME] / frames, sp_counts[SPT_GAME],
+				sp_counts[SPT_GAME] ? sp_times[SPT_GAME] / sp_counts[SPT_GAME] : 0,
+				sp_times[SPT_CGAME] / frames, sp_counts[SPT_TRACES] / frames, sp_times[SPT_TRACES] / frames );
+		}
+		start = now;
+		worst = 0;
+		frames = 0;
+		Com_Memset( sp_times, 0, sizeof( sp_times ) );
+		Com_Memset( sp_counts, 0, sizeof( sp_counts ) );
+	}
+}
+
 /* What the engine calls instead of a Holomatch cgame */
 static intptr_t QDECL SP_CgameMain( int command, int arg0, int arg1, int arg2, int arg3, int arg4, int arg5,
 		int arg6, int arg7, int arg8, int arg9, int arg10, int arg11 ) {
@@ -343,6 +404,7 @@ static intptr_t QDECL SP_CgameMain( int command, int arg0, int arg1, int arg2, i
 		return SP_GameCommand();
 	case CG_DRAW_ACTIVE_FRAME:
 		SP_RememberControls();
+		SP_ShowSpeeds();
 		SP_DrawFrame( arg1 );
 		return 0;
 	default:	/* CG_CROSSHAIR_PLAYER and CG_LAST_ATTACKER: nobody to chat with */
@@ -588,4 +650,6 @@ void SP_Init( void ) {
 	Cmd_AddCommand( "save", SP_Save_f );
 	Cmd_AddCommand( "load", SP_Load_f );
 	Cmd_AddCommand( "wipe", SP_Wipe_f );
+	Cmd_AddCommand( "profile", Sys_ProfileStart );
+	sp_speeds = Cvar_Get( "sp_speeds", "0", 0 );
 }
