@@ -601,12 +601,24 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	drawSurf_t		*drawSurf;
 	int				oldSort;
 	double			originalTime;
+#ifdef USE_NATIVE_X11
+	qboolean		worldMatrix = qfalse;
+#endif
 
 	// save original time for entity shader offsets
 	originalTime = backEnd.refdef.floatTime;
 
 	// clear the z buffer, set the modelview, etc
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeThing( THING_VIEW );
+	}
+#endif
 	RB_BeginDrawingView ();
+
+#ifdef USE_NATIVE_X11
+	rb_merging = qfalse;	// an error could have left it on
+#endif
 
 	// draw everything
 	oldEntityNum = -1;
@@ -624,6 +636,11 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	for (i = 0, drawSurf = drawSurfs ; i < numDrawSurfs ; i++, drawSurf++) {
 		if ( drawSurf->sort == (unsigned)oldSort ) {
 			// fast path, same as previous sort
+#ifdef USE_NATIVE_X11
+			if ( rb_timing && !tess.numIndexes ) {
+				RB_TimeSurface( drawSurf->surface, shader );
+			}
+#endif
 			rb_surfaceTable[ *drawSurf->surface ]( drawSurf->surface );
 			continue;
 		}
@@ -639,13 +656,26 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 		// a "entityMergable" shader is a shader that can have surfaces from separate
 		// entities merged into a single batch, like smoke and blood puff sprites
 		if ( shader != NULL && ( shader != oldShader || fogNum != oldFogNum || dlighted != oldDlighted 
-			|| ( entityNum != oldEntityNum && !shader->entityMergable ) ) ) {
+			|| ( entityNum != oldEntityNum && !shader->entityMergable
+#ifdef USE_NATIVE_X11
+			&& !( rb_merging && RB_CanJoin( entityNum, shader, drawSurf->surface ) )
+#endif
+			) ) ) {
 			if (oldShader != NULL) {
 				RB_EndSurface();
 			}
 #ifdef USE_NATIVE_X11
 			if ( shader->sort > SS_OPAQUE ) {
+				if ( rb_timing ) {
+					RB_TimeThing( THING_EDGES );
+				}
 				RB_DrawEdges( oldDepthRange );
+			}
+#endif
+#ifdef USE_NATIVE_X11
+			if ( RB_StartMerging( drawSurf, drawSurfs + numDrawSurfs ) != rb_merging ) {
+				rb_merging = !rb_merging;
+				oldEntityNum = -1;		// it needs another matrix
 			}
 #endif
 			RB_BeginSurface( shader, fogNum );
@@ -659,6 +689,11 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 		//
 		if ( entityNum != oldEntityNum ) {
 			depthRange = isCrosshair = qfalse;
+#ifdef USE_NATIVE_X11
+			if ( rb_merging ) {
+				RB_FinishPart();
+			}
+#endif
 
 			if ( entityNum != REFENTITYNUM_WORLD ) {
 				backEnd.currentEntity = &backEnd.refdef.entities[entityNum];
@@ -696,7 +731,17 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 				R_TransformDlights( backEnd.refdef.num_dlights, backEnd.refdef.dlights, &backEnd.or );
 			}
 
+#ifdef USE_NATIVE_X11
+			if ( !rb_merging ) {
+				qglLoadMatrixf( backEnd.or.modelMatrix );
+				worldMatrix = qfalse;
+			} else if ( !worldMatrix ) {
+				qglLoadMatrixf( backEnd.viewParms.world.modelMatrix );
+				worldMatrix = qtrue;
+			}
+#else
 			qglLoadMatrixf( backEnd.or.modelMatrix );
+#endif
 
 			//
 			// change depthrange. Also change projection matrix so first person weapon does not look like coming
@@ -752,6 +797,11 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 			oldEntityNum = entityNum;
 		}
 
+#ifdef USE_NATIVE_X11
+		if ( rb_timing && !tess.numIndexes ) {
+			RB_TimeSurface( drawSurf->surface, shader );
+		}
+#endif
 		// add the triangles for this surface
 		rb_surfaceTable[ *drawSurf->surface ]( drawSurf->surface );
 	}
@@ -763,7 +813,16 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 		RB_EndSurface();
 	}
 #ifdef USE_NATIVE_X11
+	rb_merging = qfalse;
+#endif
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeThing( THING_EDGES );
+	}
 	RB_DrawEdges( oldDepthRange );
+	if ( rb_timing ) {
+		RB_TimeThing( THING_REST );
+	}
 #endif
 
 	// go back to the world modelview matrix
@@ -780,7 +839,17 @@ void RB_RenderDrawSurfList( drawSurf_t *drawSurfs, int numDrawSurfs ) {
 	RB_ShadowFinish();		
 
 	// add light flares on lights that aren't obscured
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeThing( THING_GLOWS );
+	}
+#endif
 	RB_RenderFlares();
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeThing( THING_REST );
+	}
+#endif
 }
 
 
@@ -799,6 +868,11 @@ RB_SetGL2D
 ================
 */
 void	RB_SetGL2D (void) {
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeThing( THING_DISPLAY );
+	}
+#endif
 	backEnd.projection2D = qtrue;
 
 	// set 2D virtual screen size
@@ -1049,6 +1123,12 @@ const void	*RB_DrawBuffer( const void *data ) {
 
 	cmd = (const drawBufferCommand_t *)data;
 
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeThing( THING_FRAME );
+	}
+#endif
+
 	qglDrawBuffer( cmd->buffer );
 
 	// clear screen for debugging
@@ -1197,6 +1277,11 @@ const void	*RB_SwapBuffers( const void *data ) {
 	}
 
 
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeThing( THING_SHOW );
+	}
+#endif
 	if ( !glState.finishCalled ) {
 		qglFinish();
 	}
@@ -1223,6 +1308,9 @@ void RB_ExecuteRenderCommands( const void *data ) {
 	int		t1, t2;
 
 	t1 = ri.Milliseconds ();
+#ifdef USE_NATIVE_X11
+	RB_TimingStart();
+#endif
 
 	while ( 1 ) {
 		data = PADP(data, RENDER_COMMAND_ALIGN);
@@ -1258,6 +1346,9 @@ void RB_ExecuteRenderCommands( const void *data ) {
 		case RC_END_OF_LIST:
 		default:
 			// stop rendering
+#ifdef USE_NATIVE_X11
+			RB_TimingEnd();
+#endif
 			t2 = ri.Milliseconds ();
 			backEnd.pc.msec = t2 - t1;
 			return;

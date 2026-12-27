@@ -1107,8 +1107,8 @@ static void RB_CalcDiffuseColor_scalar( unsigned char *colors )
 	VectorCopy( ent->directedLight, directedLight );
 	VectorCopy( ent->lightDir, lightDir );
 
-	v = tess.xyz[0];
-	normal = tess.normal[0];
+	v = tess.xyz[tess.firstVertex];
+	normal = tess.normal[tess.firstVertex];
 
 	numVertexes = tess.numVertexes;
 	for (i = 0 ; i < numVertexes ; i++, v += 4, normal += 4) {

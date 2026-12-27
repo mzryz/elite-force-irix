@@ -66,6 +66,12 @@ static void R_DrawStripElements( int numIndexes, const glIndex_t *indexes, void 
 	if ( numIndexes <= 0 ) {
 		return;
 	}
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeWork( WORK_SEND );
+		RB_CountCorners( -c_vertexes, 1 - c_begins );
+	}
+#endif
 
 	qglBegin( GL_TRIANGLE_STRIP );
 
@@ -147,6 +153,12 @@ static void R_DrawStripElements( int numIndexes, const glIndex_t *indexes, void 
 	}
 
 	qglEnd();
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_CountCorners( c_vertexes, c_begins );
+		RB_TimeWork( WORK_COLOURS );
+	}
+#endif
 }
 
 
@@ -352,6 +364,7 @@ void RB_BeginSurface( shader_t *shader, int fogNum ) {
 	}
 
 #ifdef USE_NATIVE_X11
+	RB_ResetParts();
 	RB_BeginStaticSurfaces();
 	RB_ForgetModelEdges();
 #endif
@@ -626,6 +639,13 @@ static void RB_FogPass( void ) {
 	R_DrawElements( tess.numIndexes, tess.indexes );
 }
 
+// colours that depend on the entity, as a batch can have several
+#ifdef USE_NATIVE_X11
+#define RB_PER_ENTITY( calc )	RB_ForEachPart( calc, ( unsigned char * ) tess.svars.colors )
+#else
+#define RB_PER_ENTITY( calc )	calc( ( unsigned char * ) tess.svars.colors )
+#endif
+
 /*
 ===============
 ComputeColors
@@ -648,7 +668,7 @@ static void ComputeColors( shaderStage_t *pStage )
 			Com_Memset( tess.svars.colors, tr.identityLightByte, tess.numVertexes * 4 );
 			break;
 		case CGEN_LIGHTING_DIFFUSE:
-			RB_CalcDiffuseColor( ( unsigned char * ) tess.svars.colors );
+			RB_PER_ENTITY( RB_CalcDiffuseColor );
 			break;
 		case CGEN_EXACT_VERTEX:
 			Com_Memcpy( tess.svars.colors, tess.vertexColors, tess.numVertexes * sizeof( tess.vertexColors[0] ) );
@@ -709,10 +729,10 @@ static void ComputeColors( shaderStage_t *pStage )
 			RB_CalcWaveColor( &pStage->rgbWave, ( unsigned char * ) tess.svars.colors );
 			break;
 		case CGEN_ENTITY:
-			RB_CalcColorFromEntity( ( unsigned char * ) tess.svars.colors );
+			RB_PER_ENTITY( RB_CalcColorFromEntity );
 			break;
 		case CGEN_ONE_MINUS_ENTITY:
-			RB_CalcColorFromOneMinusEntity( ( unsigned char * ) tess.svars.colors );
+			RB_PER_ENTITY( RB_CalcColorFromOneMinusEntity );
 			break;
 	}
 
@@ -747,10 +767,10 @@ static void ComputeColors( shaderStage_t *pStage )
 		RB_CalcSpecularAlpha( ( unsigned char * ) tess.svars.colors );
 		break;
 	case AGEN_ENTITY:
-		RB_CalcAlphaFromEntity( ( unsigned char * ) tess.svars.colors );
+		RB_PER_ENTITY( RB_CalcAlphaFromEntity );
 		break;
 	case AGEN_ONE_MINUS_ENTITY:
-		RB_CalcAlphaFromOneMinusEntity( ( unsigned char * ) tess.svars.colors );
+		RB_PER_ENTITY( RB_CalcAlphaFromOneMinusEntity );
 		break;
     case AGEN_VERTEX:
 		if ( pStage->rgbGen != CGEN_VERTEX ) {
@@ -1183,7 +1203,7 @@ void RB_StageIteratorVertexLitTexture( void )
 	//
 	// compute colors
 	//
-	RB_CalcDiffuseColor( ( unsigned char * ) tess.svars.colors );
+	RB_PER_ENTITY( RB_CalcDiffuseColor );
 
 	//
 	// log this call
@@ -1397,7 +1417,33 @@ void RB_EndSurface( void ) {
 	//
 	// call off to shader specific tess end function
 	//
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_CountBatch();
+		RB_TimeWork( WORK_COLOURS );
+	}
+#endif
+#ifdef USE_NATIVE_X11
+	if ( rb_merging ) {
+		orientationr_t	entityOr;
+		trRefEntity_t	*entity = backEnd.currentEntity;
+
+		// the vertexes are in world space from here on
+		RB_FinishPart();
+		entityOr = backEnd.or;
+		backEnd.or = backEnd.viewParms.world;
+		backEnd.currentEntity = &tr.worldEntity;
+		tess.currentStageIteratorFunc();
+		backEnd.or = entityOr;
+		backEnd.currentEntity = entity;
+	} else
+#endif
 	tess.currentStageIteratorFunc();
+#ifdef USE_NATIVE_X11
+	if ( rb_timing ) {
+		RB_TimeWork( WORK_COLLECT );
+	}
+#endif
 
 #ifdef USE_NATIVE_X11
 	RB_AddModelEdges();

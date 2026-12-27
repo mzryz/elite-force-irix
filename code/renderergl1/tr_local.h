@@ -1302,6 +1302,7 @@ typedef struct shaderCommands_s
 
 	int			numIndexes;
 	int			numVertexes;
+	int			firstVertex;	// what RB_CalcDiffuseColor starts with
 
 	// info extracted from current shader
 	int			numPasses;
@@ -1678,6 +1679,29 @@ void R_StartRenderThread( void );
 void R_StopRenderThread( void );
 qboolean R_HaveRenderThread( void );
 void R_WaitForRenderThread( void );
+extern cvar_t	*r_timeParts;	// where the time for drawing goes, see tr_timing.c
+
+typedef enum { THING_FRAME, THING_VIEW, THING_WALLS, THING_CURVES, THING_MESHES, THING_DOORS, THING_MODELS, THING_CHARACTERS,
+	THING_GUN, THING_EFFECTS, THING_SKY, THING_EDGES, THING_GLOWS, THING_DISPLAY, THING_SHOW, THING_REST, THING_COUNT } timing_t;
+typedef enum { WORK_COLLECT, WORK_COLOURS, WORK_SEND, WORK_WAIT, WORK_COUNT } work_t;
+extern int	rb_timing;
+void RB_TimingStart( void );
+void RB_TimingEnd( void );
+void RB_TimeThing( timing_t what );
+void RB_TimeWork( work_t what );
+void RB_TimeSurface( const surfaceType_t *surface, const shader_t *shader );
+void RB_CountBatch( void );
+void RB_CountCorners( int numCorners, int numStrips );
+void R_ReportTiming( void );
+
+extern cvar_t	*r_mergeEntities;	// draw entities with the same shader in one go, see tr_merge.c
+extern qboolean	rb_merging;			// the current batch is in world space, with several entities
+qboolean RB_StartMerging( const drawSurf_t *drawSurf, const drawSurf_t *end );
+qboolean RB_CanJoin( int entityNum, const shader_t *shader, const surfaceType_t *surface );
+void RB_ResetParts( void );
+void RB_FinishPart( void );
+void RB_ForEachPart( void ( *calc )( unsigned char *colors ), unsigned char *colors );
+
 extern cvar_t	*r_strips;		// sort triangles into long strips when loading
 
 void R_SortIntoStrips( int *indexes, int numIndexes, int numVerts );	// tr_strips.c
