@@ -771,6 +771,7 @@ void CG_Chunks( int owner, vec3_t origin, const vec3_t normal, float speed, int 
 //
 void	CG_InitMarkPolys( void );
 void	CG_AddMarks( void );
+void	CG_ShadowMark( int entity, const vec3_t origin, const vec3_t dir, float yaw, float alpha );
 void	CG_ImpactMark( qhandle_t markShader, 
 				    const vec3_t origin, const vec3_t dir, 
 					float orientation, 

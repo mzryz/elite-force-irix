@@ -29,6 +29,7 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 // includes for the Q3 sound system
 #include "client.h"
 #include "snd_codec.h"
+#include "snd_local.h"
 
 // includes for the MP3 codec
 #ifdef USE_INTERNAL_MP3
@@ -44,7 +45,10 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #define MP3_DATA_BUFSIZ			128*1024
 
 // undefine this if you don't want any dithering.
+// It would take a fifth of the decoding time, for noise at the level of 16 bits.
+#ifndef USE_NATIVE_X11
 #define MP3_DITHERING
+#endif
 
 // Q3 MP3 codec
 snd_codec_t mp3_codec =
@@ -208,6 +212,18 @@ int S_MP3_Scanfile(snd_stream_t *stream)
 
 	// Reset the file pointer so we can do the real decoding.
 	FS_Seek(stream->file, 0, FS_SEEK_SET);
+
+#ifdef USE_NATIVE_X11
+	// Every second sample would be thrown away later on.  libmad can leave
+	// them out, which takes half the time and filters the high tones properly.
+	if(dma.speed > 0 && stream->info.rate >= dma.speed * 2)
+	{
+		stream->info.rate /= 2;
+		stream->info.samples /= 2;
+		stream->info.size /= 2;
+		return 1;
+	}
+#endif
 
 	return 0;
 }
@@ -538,6 +554,7 @@ snd_stream_t *S_MP3_CodecOpenStream(const char *filename)
 {
 	snd_stream_t *stream;
 	struct snd_codec_mp3_info *mp3info;
+	int half;
 
 	// Open the stream
 	stream = S_CodecUtilOpen(filename, &mp3_codec);
@@ -545,7 +562,8 @@ snd_stream_t *S_MP3_CodecOpenStream(const char *filename)
 		return NULL;
 
 	// We have to scan through the MP3 to determine the important mp3 info.
-	if(S_MP3_Scanfile(stream) < 0)
+	half = S_MP3_Scanfile(stream);
+	if(half < 0)
 	{
 		// scanning didn't work out...
 		S_CodecUtilClose(&stream);
@@ -566,6 +584,8 @@ snd_stream_t *S_MP3_CodecOpenStream(const char *filename)
 	mad_stream_init(&mp3info->madstream);
 	mad_frame_init(&mp3info->madframe);
 	mad_synth_init(&mp3info->madsynth);
+	if(half)
+		mad_stream_options(&mp3info->madstream, MAD_OPTION_HALFSAMPLERATE);
 
 	if(S_MP3_ReadData(stream, &mp3info->madstream, mp3info->encbuf, sizeof(mp3info->encbuf)) <= 0)
 	{

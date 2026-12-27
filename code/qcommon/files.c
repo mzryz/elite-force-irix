@@ -33,6 +33,12 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 #include "qcommon.h"
 #include "unzip.h"
 
+#ifdef USE_NATIVE_X11
+unzFile Sys_OpenZip( const char *name );		// code/irix/zipfile.c
+#else
+#define Sys_OpenZip( name )	unzOpen( name )
+#endif
+
 /*
 =============================================================================
 
@@ -1244,7 +1250,7 @@ long FS_FOpenFileReadDir(const char *filename, searchpath_t *search, fileHandle_
 					if(uniqueFILE)
 					{
 						// open a new file on the pakfile
-						fsh[*file].handleFiles.file.z = unzOpen(pak->pakFilename);
+						fsh[*file].handleFiles.file.z = Sys_OpenZip(pak->pakFilename);
 
 						if(fsh[*file].handleFiles.file.z == NULL)
 							Com_Error(ERR_FATAL, "Couldn't open %s", pak->pakFilename);
@@ -2005,7 +2011,7 @@ static pack_t *FS_LoadZipFile(const char *zipfile, const char *basename)
 
 	fs_numHeaderLongs = 0;
 
-	uf = unzOpen(zipfile);
+	uf = Sys_OpenZip(zipfile);
 	err = unzGetGlobalInfo (uf,&gi);
 
 	if (err != UNZ_OK)

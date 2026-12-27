@@ -1678,6 +1678,9 @@ void R_StartRenderThread( void );
 void R_StopRenderThread( void );
 qboolean R_HaveRenderThread( void );
 void R_WaitForRenderThread( void );
+extern cvar_t	*r_strips;		// sort triangles into long strips when loading
+
+void R_SortIntoStrips( int *indexes, int numIndexes, int numVerts );	// tr_strips.c
 void R_HideSurfaces( int first );		// tr_occlude.c
 qboolean R_IsOutline( const srfSurfaceFace_t *face );
 qboolean R_ModelHidden( const trRefEntity_t *ent );

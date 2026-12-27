@@ -353,6 +353,12 @@ static void ParseFace( dsurface_t *ds, drawVert_t *verts, msurface_t *surf, int 
 	for ( i = 0 ; i < numIndexes ; i++ ) {
 		((int *)((byte *)cv + cv->ofsIndices ))[i] = LittleLong( indexes[ i ] );
 	}
+#ifdef USE_NATIVE_X11
+	// what is seen through has to keep its order, and so do sprites (autosprite)
+	if ( surf->shader->sort <= SS_SEE_THROUGH && !surf->shader->numDeforms ) {
+		R_SortIntoStrips( (int *)( (byte *)cv + cv->ofsIndices ), numIndexes, numPoints );
+	}
+#endif
 
 	// take the plane information from the lightmap vector
 	for ( i = 0 ; i < 3 ; i++ ) {
@@ -493,6 +499,12 @@ static void ParseTriSurf( dsurface_t *ds, drawVert_t *verts, msurface_t *surf, i
 			ri.Error( ERR_DROP, "Bad index in triangle surface" );
 		}
 	}
+#ifdef USE_NATIVE_X11
+	// what is seen through has to keep its order, and so do sprites (autosprite)
+	if ( surf->shader->sort <= SS_SEE_THROUGH && !surf->shader->numDeforms ) {
+		R_SortIntoStrips( tri->indexes, numIndexes, numVerts );
+	}
+#endif
 }
 
 /*

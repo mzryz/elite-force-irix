@@ -79,6 +79,7 @@ cvar_t	*r_dlightBacks;
 
 cvar_t	*r_lodbias;
 cvar_t	*r_occlude;
+cvar_t	*r_strips;
 cvar_t	*r_lodscale;
 
 cvar_t	*r_norefresh;
@@ -1162,6 +1163,7 @@ void R_Register( void )
 	r_finish = ri.Cvar_Get ("r_finish", "0", CVAR_ARCHIVE);
 #ifdef USE_NATIVE_X11
 	r_skyDebug = ri.Cvar_Get( "r_skyDebug", "0", 0 );
+	r_strips = ri.Cvar_Get( "r_strips", "1", CVAR_ARCHIVE | CVAR_LATCH );
 #ifdef ELITEFORCE_SP
 	r_occlude = ri.Cvar_Get( "r_occlude", "1", CVAR_ARCHIVE );
 #else

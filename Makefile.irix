@@ -84,7 +84,7 @@ COMMON := \
   $(addprefix code/qcommon/, cm_load.c cm_patch.c cm_polylib.c cm_test.c \
     cm_trace.c cmd.c common.c cvar.c files.c md4.c md5.c msg.c net_chan.c \
     net_ip.c huffman.c q_math.c q_shared.c unzip.c ioapi.c vm.c \
-    vm_interpreted.c) \
+    vm_interpreted.c) code/irix/zipfile.c \
   $(filter-out code/server/sv_rankings.c, $(wildcard code/server/*.c)) \
   $(wildcard code/botlib/*.c) \
   $(addprefix code/sys/, con_log.c con_tty.c sys_autoupdater.c sys_main.c sys_unix.c) \

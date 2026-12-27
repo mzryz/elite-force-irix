@@ -497,6 +497,15 @@ static qboolean R_LoadMD3 (model_t *mod, int lod, void *buffer, const char *mod_
 			LL(tri->indexes[1]);
 			LL(tri->indexes[2]);
 		}
+#ifdef USE_NATIVE_X11
+		// sprites (autosprite) need their order; the shaders are registered by now
+		shader = (md3Shader_t *) ( (byte *)surf + surf->ofsShaders );
+		for ( j = 0 ; j < surf->numShaders && !tr.shaders[shader[j].shaderIndex]->numDeforms ; j++ ) {
+		}
+		if ( j == surf->numShaders ) {
+			R_SortIntoStrips( (int *) ( (byte *)surf + surf->ofsTriangles ), surf->numTriangles * 3, surf->numVerts );
+		}
+#endif
 
 		// swap all the ST
         st = (md3St_t *) ( (byte *)surf + surf->ofsSt );
@@ -823,6 +832,11 @@ static qboolean R_LoadMDR( model_t *mod, void *buffer, int filesize, const char 
 				tri++;
 				curtri++;
 			}
+#ifdef USE_NATIVE_X11
+			if ( !sh->numDeforms ) {
+				R_SortIntoStrips( (int *)( (byte *)surf + surf->ofsTriangles ), surf->numTriangles * 3, surf->numVerts );
+			}
+#endif
 			
 			// tri now points to the end of the surface.
 			surf->ofsEnd = (byte *) tri - (byte *) surf;

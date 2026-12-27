@@ -23,10 +23,13 @@ CG_InitMarkPolys
 This is called at startup and for tournement restarts
 ===================
 */
+static void CG_ForgetShadows( void );
+
 void	CG_InitMarkPolys( void ) {
 	int		i;
 
 	memset( cg_markPolys, 0, sizeof(cg_markPolys) );
+	CG_ForgetShadows();
 
 	cg_activeMarkPolys.nextMark = &cg_activeMarkPolys;
 	cg_activeMarkPolys.prevMark = &cg_activeMarkPolys;
@@ -105,6 +108,71 @@ passed to the renderer.
 #define	MAX_MARK_FRAGMENTS	128
 #define	MAX_MARK_POINTS		384
 
+/*
+Cutting up the floor for a shadow is slow, and most of the time whoever it belongs
+to hasn't moved since the last frame.  So the pieces are kept.
+*/
+#define	KEPT_SHADOWS	64
+#define	KEPT_PIECES		32
+
+typedef struct {
+	qboolean	valid;
+	int			entity;
+	qhandle_t	shader;
+	vec3_t		origin, dir;
+	float		yaw, alpha;
+	int			numPieces;
+	int			numVerts[KEPT_PIECES];
+	polyVert_t	verts[KEPT_PIECES][MAX_VERTS_ON_POLY];
+} keptShadow_t;
+
+static keptShadow_t	keptShadows[KEPT_SHADOWS];
+static keptShadow_t	*keeping;		// CG_ImpactMark puts its pieces here too
+
+static void CG_ForgetShadows( void ) {
+	memset( keptShadows, 0, sizeof( keptShadows ) );
+}
+
+static void CG_KeepPiece( int numVerts, const polyVert_t *verts ) {
+	if ( !keeping ) {
+		return;
+	}
+	if ( keeping->numPieces >= KEPT_PIECES ) {
+		keeping->valid = qfalse;	// too many to keep
+		return;
+	}
+	keeping->numVerts[keeping->numPieces] = numVerts;
+	memcpy( keeping->verts[keeping->numPieces], verts, numVerts * sizeof( verts[0] ) );
+	keeping->numPieces++;
+}
+
+void CG_ShadowMark( int entity, const vec3_t origin, const vec3_t dir, float yaw, float alpha ) {
+	keptShadow_t	*kept = &keptShadows[entity & ( KEPT_SHADOWS - 1 )];
+	int				i;
+
+	if ( kept->valid && kept->entity == entity && kept->shader == cgs.media.shadowMarkShader &&
+		VectorCompare( kept->origin, origin ) && VectorCompare( kept->dir, dir ) &&
+		kept->yaw == yaw && kept->alpha == alpha && cg_addMarks.integer ) {
+		for ( i = 0 ; i < kept->numPieces ; i++ ) {
+			cgi_R_AddPolyToScene( kept->shader, kept->numVerts[i], kept->verts[i] );
+		}
+		return;
+	}
+
+	kept->valid = (qboolean)( cg_addMarks.integer != 0 );
+	kept->entity = entity;
+	kept->shader = cgs.media.shadowMarkShader;
+	VectorCopy( origin, kept->origin );
+	VectorCopy( dir, kept->dir );
+	kept->yaw = yaw;
+	kept->alpha = alpha;
+	kept->numPieces = 0;
+
+	keeping = kept;
+	CG_ImpactMark( kept->shader, origin, dir, yaw, 1, 1, 1, alpha, qfalse, 16, qtrue );
+	keeping = NULL;
+}
+
 void CG_ImpactMark( qhandle_t markShader, const vec3_t origin, const vec3_t dir, 
 				   float orientation, float red, float green, float blue, float alpha,
 				   qboolean alphaFade, float radius, qboolean temporary ) {
@@ -177,6 +245,7 @@ void CG_ImpactMark( qhandle_t markShader, const vec3_t origin, const vec3_t dir,
 		// if it is a temporary (shadow) mark, add it immediately and forget about it
 		if ( temporary ) {
 			cgi_R_AddPolyToScene( markShader, mf->numPoints, verts );
+			CG_KeepPiece( mf->numPoints, verts );
 			continue;
 		}
 
