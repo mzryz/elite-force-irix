@@ -16,15 +16,15 @@ please report problems here and not to them. Has been tested on an SGI o2, it wo
 
 ## Install the package
 
-You don't need to build anything: **[download ioquake3-1.0-irix.tardist](https://github.com/mzryz/ioq3/releases/download/irix-1.0/ioquake3-1.0-irix.tardist)**
-(3 MB). The [release page](https://github.com/mzryz/ioq3/releases/tag/irix-1.0) has more details.
+You don't need to build anything: **[download ioquake3-1.1-irix.tardist](https://github.com/mzryz/ioq3/releases/download/irix-1.1/ioquake3-1.1-irix.tardist)**
+(3 MB). The [release page](https://github.com/mzryz/ioq3/releases/tag/irix-1.1) has more details.
 
 It needs IRIX 6.5, OpenGL graphics, an R5000, R8000, R10000 or later processor, and the files of
 **your own copy of Quake III Arena**, updated to 1.32.
 
 1. Open the file with Software Manager, or as root:
 
-       inst -a -f ioquake3-1.0-irix.tardist
+       inst -a -f ioquake3-1.1-irix.tardist
 
 2. Copy the game's files to one of these places. If they're already in `~/.q3a/baseq3`, skip this, as the game finds them there.
 
@@ -372,8 +372,8 @@ desktop session.
   but other graphics boards may differ.
 
 The tags `irix-working-60fps`, `irix-working-80fps`, `irix-working-fullscreen`,
-`irix-working-prelit`, `irix-working-fastload`, `irix-working-smooth`, `irix-working-auto`, `irix-working-edges`, `irix-working-curves`, `irix-working-models`, `irix-working-doors`, `irix-working-threads`, `irix-working-copyframe`, `irix-working-arches` and `irix-working-vidmode` mark the main steps along the way. `irix-1.0` is the
-released package, which `./package` makes in `dist`. It needs SGI's `gendist`, from `inst_dev`, and GNU tar.
+`irix-working-prelit`, `irix-working-fastload`, `irix-working-smooth`, `irix-working-auto`, `irix-working-edges`, `irix-working-curves`, `irix-working-models`, `irix-working-doors`, `irix-working-threads`, `irix-working-copyframe`, `irix-working-arches` and `irix-working-vidmode` mark the main steps along the way. `irix-1.0` and `irix-1.1` are the
+released packages, which `./package` makes in `dist`. It needs SGI's `gendist`, from `inst_dev`, and GNU tar.
 
 ## Thanks
 
