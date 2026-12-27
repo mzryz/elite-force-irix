@@ -39,6 +39,18 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 //  #define LEGACY_PROTOCOL	// You probably don't need this for your standalone game
 //  #define PROTOCOL_HANDLER		"foobar"
   #define CONFIG_PREFIX			"fooconfig"
+#elif defined ELITEFORCE
+  #define PRODUCT_NAME				"Lilium Voyager HM"
+  #define BASEGAME					"baseEF"
+  #define CLIENT_WINDOW_TITLE		"Elite Force Holomatch"
+  #define CLIENT_WINDOW_MIN_TITLE	"Holomatch"
+  #define HOMEPATH_NAME_UNIX_LEGACY	".eliteforce"
+  #define HOMEPATH_NAME				"EliteForce"
+  #define GAMENAME_FOR_MASTER		"EliteForce"
+  // the films are Bink, which only the campaign's player reads
+  #define LEGACY_PROTOCOL
+  #define PROTOCOL_HANDLER		"stvef"
+  #define CONFIG_PREFIX			"hmconfig"
 #else
   #define PRODUCT_NAME				"ioq3"
   #define BASEGAME					"baseq3"
@@ -59,13 +71,22 @@ Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 
 // When com_gamename is LEGACY_MASTER_GAMENAME, use quake3 master protocol.
 // You shouldn't change this unless you know what you're doing
+#ifdef ELITEFORCE
+#define LEGACY_MASTER_GAMENAME		"EliteForce"
+#define LEGACY_HEARTBEAT_FOR_MASTER	"STEF1"
+#else
 #define LEGACY_MASTER_GAMENAME		"Quake3Arena"
 #define LEGACY_HEARTBEAT_FOR_MASTER	"QuakeArena-1"
+#endif
 
 #define BASETA				"missionpack"
 
 #ifndef PRODUCT_VERSION
-  #define PRODUCT_VERSION "1.36"
+  #ifdef ELITEFORCE
+    #define PRODUCT_VERSION "1.40"
+  #else
+    #define PRODUCT_VERSION "1.36"
+  #endif
 #endif
 
 #ifndef PRODUCT_DATE
@@ -1121,7 +1142,11 @@ typedef struct {
 #define	MAX_POWERUPS			16
 #define	MAX_WEAPONS				16		
 
+#ifdef ELITEFORCE
+#define MAX_PS_EVENTS			4
+#else
 #define	MAX_PS_EVENTS			2
+#endif
 
 #define PS_PMOVEFRAMECOUNTBITS	6
 
@@ -1145,6 +1170,11 @@ typedef struct playerState_s {
 	vec3_t		origin;
 	vec3_t		velocity;
 	int			weaponTime;
+#ifdef ELITEFORCE
+	int			rechargeTime;	// for the phaser
+	short		useTime;		// use debounce
+	int			introTime;		// for the holodoor
+#endif
 	int			gravity;
 	int			speed;
 	int			delta_angles[3];	// add to command angles to get view direction
@@ -1163,7 +1193,9 @@ typedef struct playerState_s {
 								// when at rest, the value will remain unchanged
 								// used to twist the legs during strafing
 
+#ifndef ELITEFORCE
 	vec3_t		grapplePoint;	// location of grapple to pull towards if PMF_GRAPPLE_PULL
+#endif
 
 	int			eFlags;			// copied to entityState_t->eFlags
 
@@ -1187,20 +1219,27 @@ typedef struct playerState_s {
 	int			damageYaw;
 	int			damagePitch;
 	int			damageCount;
+#ifdef ELITEFORCE
+	int			damageShieldCount;
+#endif
 
 	int			stats[MAX_STATS];
 	int			persistant[MAX_PERSISTANT];	// stats that aren't cleared on death
 	int			powerups[MAX_POWERUPS];	// level.time that the powerup runs out
 	int			ammo[MAX_WEAPONS];
 
+#ifndef ELITEFORCE
 	int			generic1;
 	int			loopSound;
 	int			jumppad_ent;	// jumppad entity hit this frame
+#endif
 
 	// not communicated over the net at all
 	int			ping;			// server to game info for scoreboard
+#ifndef ELITEFORCE
 	int			pmove_framecount;
 	int			jumppad_frame;
+#endif
 	int			entityEventSequence;
 } playerState_t;
 
@@ -1235,6 +1274,15 @@ typedef struct playerState_s {
 										// then BUTTON_WALKING should be set
 
 // usercmd_t is sent to the server each client frame
+#ifdef ELITEFORCE
+typedef struct usercmd_s {
+	int			serverTime;
+	byte		buttons;
+	byte		weapon;
+	int			angles[3];
+	signed char	forwardmove, rightmove, upmove;
+} usercmd_t;
+#else
 typedef struct usercmd_s {
 	int				serverTime;
 	int				angles[3];
@@ -1242,6 +1290,7 @@ typedef struct usercmd_s {
 	byte			weapon;           // weapon 
 	signed char	forwardmove, rightmove, upmove;
 } usercmd_t;
+#endif
 
 //===================================================================
 
@@ -1313,7 +1362,9 @@ typedef struct entityState_s {
 	int		legsAnim;		// mask off ANIM_TOGGLEBIT
 	int		torsoAnim;		// mask off ANIM_TOGGLEBIT
 
+#ifndef ELITEFORCE
 	int		generic1;
+#endif
 } entityState_t;
 
 typedef enum {

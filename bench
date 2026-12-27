@@ -1,69 +1,54 @@
 #!/bin/ksh
-# Rebuild, then replay the same recorded match (demo "four") with different
-# settings and report the frame rates.  Nothing waits for the monitor, except in
-# the "vsync" run, so the window stays still or black while the others measure.
+# Replay the same recorded match several ways and report the frame rates, about
+# two minutes in all.  Nothing waits for the monitor.  A picture is taken first.
 cd `dirname $0` || exit 1
 umask 022
 HERE=`pwd`
 OUT=$HERE/bench-results
-BIN=${BIN:-$HERE/build/IRIX/ioquake3}
-Q3=${Q3:-$HOME/.q3a}
-LIMIT=${LIMIT:-240}
+BIN=${BIN:-$HERE/build/IRIX/holomatch}
+EF=${EF:-$HERE/../elite-force}
+LIMIT=${LIMIT:-120}
 DISPLAY=${SCREEN:-:0}
 export DISPLAY
-[ -n "$NOBUILD" ] || ./b || exit 1
+rm -rf $OUT
 mkdir -p $OUT || exit 1
 
-ARGS="+set fs_basepath $Q3 +set com_introplayed 1 +set r_fullscreen 0 +set r_mode 3 +set com_maxfps 0 +set r_fastsky 0 +set cg_draw2D 1 +set cg_drawGun 1 +set cg_simpleItems 0 +set cg_shadows 1 +set cg_marks 1 +set timedemo 1 +set nextdemo quit"
+COMMON="+set fs_basepath $EF +set com_introplayed 1 +set r_fullscreen 0 +set r_mode 3 +set com_maxfps 0 +set sv_pure 0 +set bot_enable 1"
+NATIVE="+set vm_cgame 0 +set vm_game 0 +set vm_ui 0"
+DEMO="+set r_noSwap 1 +set timedemo 1 +set nextdemo quit"
 
-# watch PID NAME
-watch() {
+# run NAME arguments...
+run() {
+	name=$1; shift
+	home=$OUT/$name
+	mkdir -p $home/baseEF/demos
+	cp $HERE/misc/irix/demos/octane.dm_26 $home/baseEF/demos/
+	cp $HERE/build/IRIX/baseEF/*.so $home/baseEF/
+	chmod 755 $home/baseEF/*.so
+	echo "Running: $name"
+	$BIN $COMMON +set fs_homepath $home "$@" > $OUT/$name.log 2>&1 &
+	pid=$!
 	n=0
-	while kill -0 $1 2>/dev/null; do
+	while kill -0 $pid 2>/dev/null; do
 		if [ $n -ge $LIMIT ]; then
-			echo "  $2: still going after $LIMIT seconds, stopping it"
-			kill $1; sleep 3; kill -9 $1 2>/dev/null
+			echo "  still going after $LIMIT seconds, stopping it"
+			kill $pid; sleep 3; kill -9 $pid 2>/dev/null
 			break
 		fi
 		sleep 1
 		n=`expr $n + 1`
 	done
-	wait $1 2>/dev/null
+	wait $pid 2>/dev/null
+	if grep "open X display" $OUT/$name.log > /dev/null; then
+		echo "Can't use the Octane's screen. Log in at the machine itself, run: xhost +localhost"
+		exit 1
+	fi
+	grep "fps" $OUT/$name.log | tail -1
 }
 
-# run NAME [settings]
-run() {
-	name=$1; shift
-	mkdir -p $OUT/$name
-	$BIN $ARGS +set fs_homepath $OUT/$name +set r_noSwap 1 "$@" +demo four > $OUT/$name.log 2>&1 &
-	watch $! $name
-	echo "$name: `grep 'frames.*seconds.*fps' $OUT/$name.log`"
-}
-
-# run it with the game as native code instead of interpreted bytecode
-MODULES=${MODULES:-$HERE/build/IRIX/baseq3}
-native() {
-	name=$1
-	mkdir -p $OUT/$name/baseq3
-	cp $MODULES/*.so $OUT/$name/baseq3/ || exit 1
-	chmod 755 $OUT/$name/baseq3/*.so
-	run "$@" +set vm_cgame 0 +set vm_ui 0 +set vm_game 0
-}
-
-# note which functions use the time during the next run
-profile() {
-	IOQ3_PROFILE=$OUT/$1.prof
-	export IOQ3_PROFILE
-}
-
-# best settings so far, against drawing on the same processor as the game
-native now-one      +set s_mixThread 1 +set r_smp 0
-native now-two      +set s_mixThread 1 +set r_smp 1
-native now-two-b    +set s_mixThread 1 +set r_smp 1
-native now-two-big  +set s_mixThread 1 +set r_smp 1 +set r_mode 8
-profile now-prof
-native now-prof     +set s_mixThread 1 +set r_smp 1
-unset IOQ3_PROFILE
-grep "Render thread:" $OUT/now-*.log | sed 's/.*bench-results.//'
-chmod -R a+rX $OUT
+run pictures $NATIVE +set activeAction "wait 60; addbot munro 3; addbot tuvok 3; give all; wait 200; screenshot; weapon 7; wait 60; +attack; wait 20; screenshot; -attack; wait 5; quit" +devmap hm_voy2
+run bytecode +set vm_cgame 1 +set vm_game 1 +set vm_ui 1 +set r_smp 0 $DEMO +demo octane
+run native   $NATIVE +set r_smp 0 $DEMO +demo octane
+run both-cpus $NATIVE +set r_smp 1 $DEMO +demo octane
+chmod -R a+rwX $OUT
 echo "DONE"

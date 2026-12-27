@@ -1,0 +1,18 @@
+#!/bin/ksh
+# Test without the screen: a server with four bots, once with the game as
+# bytecode and once as native code, 75 seconds, side by side.  Results in serve-*.log
+cd `dirname $0` || exit 1
+umask 022
+HERE=`pwd`
+for kind in bytecode native; do
+	home=$HERE/home-serve-$kind
+	mkdir -p $home/baseEF
+	vm=1
+	if [ $kind = native ]; then vm=0; cp build/IRIX/baseEF/*.so $home/baseEF/; fi
+	( sleep 75; echo "status"; sleep 1; echo "quit"; sleep 2 ) | build/IRIX/holomatchded \
+		+set fs_basepath $HERE/../elite-force +set fs_homepath $home +set dedicated 1 \
+		+set sv_pure 0 +set vm_game $vm +set bot_enable 1 +set net_port 2797$vm +map hm_dn1 \
+		+addbot munro 4 +addbot tuvok 4 +addbot seven 4 +addbot janeway 4 > serve-$kind.log 2>&1 &
+done
+wait
+echo "DONE"

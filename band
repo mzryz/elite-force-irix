@@ -1,0 +1,32 @@
+#!/bin/ksh
+# Look for the teal band seen in hm_voy2: the same spot without bots, so no
+# weapon beams, and then with them.
+# About a minute on the Octane's own screen.  Pictures in band-results.
+cd `dirname $0` || exit 1
+umask 022
+HERE=`pwd`
+DISPLAY=${SCREEN:-:0}
+export DISPLAY
+rm -rf band-results
+run() {
+	home=$HERE/band-results/$1; shift
+	mkdir -p $home/baseEF
+	cp build/IRIX/baseEF/*.so $home/baseEF/
+	chmod 755 $home/baseEF/*.so
+	build/IRIX/holomatch +set fs_basepath $HERE/../elite-force +set fs_homepath $home +set com_introplayed 1 +set r_fullscreen 0 +set r_mode 3 +set sv_pure 0 +set vm_cgame 0 +set vm_game 0 +set vm_ui 0 "$@" +set activeAction "wait 20; $BOTS setviewpos -2416 184 454 90; wait 230; $SHOTS quit" +devmap hm_voy2 > $home/log 2>&1 &
+	pid=$!
+	n=0
+	while kill -0 $pid 2>/dev/null; do
+		if [ $n -ge 60 ]; then echo "too slow, stopping it"; kill $pid; sleep 3; kill -9 $pid 2>/dev/null; break; fi
+		sleep 1
+		n=`expr $n + 1`
+	done
+}
+SHOTS=""
+for n in 1 2 3 4 5 6 7 8 9 10 11 12; do SHOTS="$SHOTS screenshot; wait 22;"; done
+BOTS=""
+run usual
+BOTS="addbot munro 3; addbot tuvok 3; give all;"
+run bots +set bot_enable 1
+chmod -R a+rwX band-results
+echo "DONE"

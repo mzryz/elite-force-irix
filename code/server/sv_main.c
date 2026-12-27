@@ -249,6 +249,9 @@ void SV_MasterHeartbeat(const char *message)
 	int			i;
 	int			res;
 	int			netenabled;
+#ifdef ELITEFORCE
+	qboolean		dpmasterProtocol;
+#endif
 
 	netenabled = Cvar_VariableIntegerValue("net_enabled");
 
@@ -260,8 +263,17 @@ void SV_MasterHeartbeat(const char *message)
 	if ( svs.time < svs.nextHeartbeatTime )
 		return;
 
+#ifdef ELITEFORCE
+	if ( !Q_stricmp( com_gamename->string, LEGACY_MASTER_GAMENAME ) ) {
+		message = LEGACY_HEARTBEAT_FOR_MASTER;
+		dpmasterProtocol = qfalse;
+	} else {
+		dpmasterProtocol = qtrue;
+	}
+#else
 	if ( !Q_stricmp( com_gamename->string, LEGACY_MASTER_GAMENAME ) )
 		message = LEGACY_HEARTBEAT_FOR_MASTER;
+#endif
 
 	svs.nextHeartbeatTime = svs.time + HEARTBEAT_MSEC;
 
@@ -323,6 +335,18 @@ void SV_MasterHeartbeat(const char *message)
 
 		// this command should be changed if the server info / status format
 		// ever incompatably changes
+
+		#ifdef ELITEFORCE
+		if ( !dpmasterProtocol ) {
+			if(adr[i][0].type != NA_BAD)
+				NET_OutOfBandPrint(NS_SERVER, adr[i][0], "\\heartbeat\\%d\\gamename\\%s\\",
+						   Cvar_VariableIntegerValue("net_port"), message);
+			if(adr[i][1].type != NA_BAD)
+				NET_OutOfBandPrint(NS_SERVER, adr[i][1], "\\heartbeat\\%d\\gamename\\%s\\",
+						   Cvar_VariableIntegerValue("net_port6"), message);
+			continue;
+		}
+		#endif
 
 		if(adr[i][0].type != NA_BAD)
 			NET_OutOfBandPrint( NS_SERVER, adr[i][0], "heartbeat %s\n", message);
@@ -565,6 +589,17 @@ static void SVC_Status( netadr_t from ) {
 
 	strcpy( infostring, Cvar_InfoString( CVAR_SERVERINFO ) );
 
+#ifdef ELITEFORCE
+	// Raven's Elite Force master uses getstatus instead of getinfo and
+	// requires "protocol 24" to add the server to the master list.
+#ifdef LEGACY_PROTOCOL
+	if(com_legacyprotocol->integer > 0)
+		Info_SetValueForKey(infostring, "protocol", va("%i", com_legacyprotocol->integer));
+	else
+#endif
+		Info_SetValueForKey(infostring, "protocol", va("%i", com_protocol->integer));
+#endif
+
 	// echo back the parameter to status. so master servers can use it as a challenge
 	// to prevent timed spoofed reply packets that add ghost servers
 	Info_SetValueForKey( infostring, "challenge", Cmd_Argv(1) );
@@ -684,7 +719,11 @@ void SVC_Info( netadr_t from ) {
 		Info_SetValueForKey( infostring, "game", gamedir );
 	}
 
+#ifdef ELITEFORCE
+	NET_OutOfBandPrint( NS_SERVER, from, "infoResponse \"%s\"", infostring );
+#else
 	NET_OutOfBandPrint( NS_SERVER, from, "infoResponse\n%s", infostring );
+#endif
 }
 
 /*
@@ -789,9 +828,11 @@ static void SV_ConnectionlessPacket( netadr_t from, msg_t *msg ) {
 	MSG_BeginReadingOOB( msg );
 	MSG_ReadLong( msg );		// skip the -1 marker
 
+#ifndef ELITEFORCE
 	if (!Q_strncmp("connect", (char *) &msg->data[4], 7)) {
 		Huff_Decompress(msg, 12);
 	}
+#endif
 
 	s = MSG_ReadStringLine( msg );
 	Cmd_TokenizeString( s );
@@ -868,6 +909,10 @@ void SV_PacketEvent( netadr_t from, msg_t *msg ) {
 			Com_Printf( "SV_PacketEvent: fixing up a translated port\n" );
 			cl->netchan.remoteAddress.port = from.port;
 		}
+
+		#ifdef ELITEFORCE
+		msg->compat = cl->compat;
+		#endif
 
 		// make sure it is a valid, in sequence packet
 		if (SV_Netchan_Process(cl, msg)) {
