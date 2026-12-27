@@ -1,8 +1,8 @@
 #!/bin/ksh
 # Build, then make a package for Software Manager: dist/ioquake3-VERSION-irix.tardist
 # Raise both numbers for each new package that others get.
-VERSION=1.0
-NUMBER=101
+VERSION=1.1
+NUMBER=102
 cd `dirname $0` || exit 1
 umask 022
 HERE=`pwd`

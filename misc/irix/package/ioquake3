@@ -66,6 +66,14 @@ if [ "$FOUND" != $ROOT -a "$FOUND" != $MINE ]; then
 	esac
 fi
 
+# The .pk3 files have the game's code in them too, but in a slow form.  The first folder that
+# has either is used, and that's $MINE, so point from there to the fast code.
+if [ -f $MINE/baseq3/pak0.pk3 -o -f $MINE/baseq3/pak8.pk3 ]; then
+	for m in cgame qagame ui; do
+		[ -f $MINE/baseq3/$m.so ] || ln -s $ROOT/baseq3/$m.so $MINE/baseq3/$m.so 2>/dev/null
+	done
+fi
+
 # A server stays in the terminal, which is its console
 case `basename $0` in
 ioq3ded*)
